@@ -250,6 +250,9 @@ keeps what each step adds to it:
 `task example -- beer-catalogue spec` (or `implementation`) makes either step,
 the template with it laid over, as a repository of its own to run and read.
 
+[The tutorial](examples/TUTORIAL.md) walks through that example in nineteen
+lessons: each design choice, how the code does it, and why.
+
 `task ci` on the example's implementation (selected lines):
 
 ![task ci passing: every gate, the unit tests, 67 scenarios, the fuzz run and the data test on the raw JSON and the Parquet](.github/images/task-ci.png)
