@@ -10,7 +10,16 @@ import { createLogger } from "./lib/log.ts";
 /** Where each major's data is in the bucket, from the stack's data contract server (infra/data.tf). */
 type Locations = Record<string, { raw: string; parquet: string }>;
 /** What a run is asked: today too (a test, or by hand), and how many whole days back. */
-type Request = { includeToday?: boolean; lookbackDays?: number };
+type Request = {
+  includeToday?: boolean;
+  lookbackDays?: number;
+  /** Only this event type. */
+  type?: string;
+  /** With `type`: read this slice of its raw files and answer with their lines, writing nothing. */
+  files?: { from: number; count: number };
+  /** With `type`: compact these lines, read by earlier runs, instead of reading the raw files. */
+  lines?: string[];
+};
 
 const s3 = new S3Client({ forcePathStyle: Boolean(process.env.AWS_ENDPOINT_URL) });
 
@@ -44,9 +53,13 @@ export async function handler(request: Request = {}) {
   let rejected = 0;
   for (const [major, where] of Object.entries(locations)) {
     for (const object of ((layout as Record<string, SchemaObject[]>)[major] ?? []) as SchemaObject[]) {
-      const files = (await Promise.all([...new Set(arrived)].map((day) => keys(bucket, `${where.raw}type=${object.physicalName}/dt=${day}/`)))).flat();
-      if (files.length === 0) continue;
-      const lines = (await Promise.all(files.map((key) => text(bucket, key)))).flatMap((content) => content.split("\n"));
+      if (request.type !== undefined && request.type !== object.physicalName) continue;
+      const files = request.lines ? [] : (await Promise.all([...new Set(arrived)].map((day) => keys(bucket, `${where.raw}type=${object.physicalName}/dt=${day}/`)))).flat().sort();
+      const read = async (some: string[]) => (await Promise.all(some.map((key) => text(bucket, key)))).flatMap((content) => content.split("\n"));
+      // A run that may make only so many calls (AWS Emulator's) reads a type's files a slice at a time, then compacts what it read.
+      if (request.files) return { files: files.length, lines: await read(files.slice(request.files.from, request.files.from + request.files.count)) };
+      if (files.length === 0 && !request.lines) continue;
+      const lines = request.lines ?? (await read(files));
       const result = compact(object, lines, new Set(days));
       for (const reason of result.rejected) log.error("event not compacted", { major, type: object.physicalName, event_id: reason.id, reason: reason.reason });
       rejected += result.rejected.length;

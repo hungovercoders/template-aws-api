@@ -225,14 +225,34 @@ async function test(): Promise<void> {
   await testParquet(expected, days, (contracts) => spawnSync("uvx", ["--from", `datacontract-cli[duckdb,s3]==${version}`, "python", "local/data_test.py", "data", ...contracts], { stdio: "inherit", env }).status === 0);
 }
 
-/** Run the compactor now, as its schedule does, today included. */
+/**
+ * Run the compactor now, as its schedule does, today included. On AWS Emulator one invocation
+ * may make only so many AWS calls and every event is a file of its own, so there each event
+ * type's files are read a slice at a time and then compacted from what was read.
+ */
 async function compactNow(): Promise<unknown> {
   const name = outputs.data_compactor || fail("data: the stack has no compactor - it was applied before the compaction to Parquet was. Apply it again (locally: restart `task dev`)");
   const lookbackDays = Number(process.env.DATA_DAYS ?? 3);
-  const reply = await new LambdaClient({}).send(new InvokeCommand({ FunctionName: name, Payload: new TextEncoder().encode(JSON.stringify({ includeToday: true, lookbackDays })) }));
-  const answer = reply.Payload ? new TextDecoder().decode(reply.Payload) : "";
-  if (reply.FunctionError) fail(`data:compact failed - the compactor ${name} answered ${reply.FunctionError}: ${answer}`);
-  return JSON.parse(answer || "{}");
+  const lambda = new LambdaClient({});
+  const run = async (request: object): Promise<Record<string, unknown>> => {
+    const reply = await lambda.send(new InvokeCommand({ FunctionName: name, Payload: new TextEncoder().encode(JSON.stringify({ includeToday: true, lookbackDays, ...request })) }));
+    const answer = reply.Payload ? new TextDecoder().decode(reply.Payload) : "";
+    if (reply.FunctionError) fail(`data:compact failed - the compactor ${name} answered ${reply.FunctionError}: ${answer}`);
+    return JSON.parse(answer || "{}");
+  };
+  if (!emulator) return run({});
+  const SLICE = 100;
+  const written: unknown[] = [];
+  for (const { physicalName: type } of schemas) {
+    const lines: string[] = [];
+    for (let from = 0, files = 1; from < files; from += SLICE) {
+      const slice = (await run({ type, files: { from, count: SLICE } })) as { files?: number; lines?: string[] };
+      files = slice.files ?? 0;
+      lines.push(...(slice.lines ?? []));
+    }
+    if (lines.length > 0) written.push(...(((await run({ type, lines })).written as unknown[] | undefined) ?? []));
+  }
+  return { written };
 }
 
 /**
