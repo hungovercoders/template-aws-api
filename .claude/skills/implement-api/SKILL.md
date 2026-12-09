@@ -253,7 +253,8 @@ breaks the contract gets `application/problem+json`:
   page" step must repeat. Do not edit `steps/world.ts`.
 - **Callers** - set `this.caller = "<subject>"` before a call to make it as
   that caller; leave it undefined to call anonymously. Subjects are letters,
-  digits and `. _ @ -`. It only matters for operations the contract secures.
+  digits and `. _ @ -`. `this.claims = { role: "..." }` adds string claims to its
+  token, read as `context.caller.claims`. It only matters for operations the contract secures.
   A scenario about an anonymous caller often still needs a Given to set data
   up as a signed-in one: set `this.caller` for the Given's calls and restore
   it afterwards.

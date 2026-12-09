@@ -1,6 +1,6 @@
 # The skeleton as last accepted. Checked by `task skeleton:check`; rewritten by `task skeleton:lock`.
 # A change to this file means the skeleton was changed on purpose - review what, and why.
-53f616883aa1a9ccaebff02fc0f13e00228afd7283855dc6666b578cf764b8f5  .claude/skills/implement-api/SKILL.md
+7a9623a5c4b228e736fcb21c9c55bcfc810efa00564c3aa6ba0d9a84eb9921b9  .claude/skills/implement-api/SKILL.md
 a14954aa407257c99df03221fca20c77c0e730d3d532174eda08b19074b112d0  .claude/skills/implement-api/SKILL.md#asyncapi
 7d5ec6d7125425144559e3ff0a15d853711820c9bed7ac8f514bf7b8b031878a  .claude/skills/implement-api/SKILL.md#consume
 796ebb03caf74dd871839e0897fa4b3079226e554b58a6b985ec7d40a68ac3ed  .claude/skills/implement-api/SKILL.md#publish
@@ -74,7 +74,7 @@ e06b7ff174cad971748b5fc3fa4d8eb47f62d1295f1e7fcab7f065622ce5df78  local/events.t
 856102c0e6a4879cc1ca8cf215e083af2f88ec198f7b01007d0b4aa0871052a2  local/resources.ts
 c2ac107444fbeeffd12c94074c308ee1ec0fd4e4499a0374acf81a37d713266a  local/stack.mjs
 4ed21b61a0a8a5863156d41f504c59117897bf79a8b7293a6b6e1cb02b32cdd9  local/table.ts
-1de97b87dd20f5538499d4d99f4bc1ccd21e0c0baf3a4190f49b8541867a703e  local/token.ts
+8d20ef3ffb2c13d5a17306919c48faad6dc4020b406224350e626bb66a167b68  local/token.ts
 fa7390056fd7fe0dd527459bd7537ada72822b0765f110b185341da8c2b25dbe  rules/asyncapi.yaml
 1c3aae2a43e0d6d059630224ef942a8d8c4c7eb16919e213b26e8d836cd6a981  rules/datacontract.yaml
 73366e1dfa9b1db5b679e2c9c4a8a48fd10d70610feb0edd01a524a7ffaf7508  rules/house.yaml
@@ -121,7 +121,7 @@ cd31111b09d28a3c2fa6e122f1394d5ee03b9746e5cec93e4638a41db4917b36  src/handler.ts
 f820da59b4a3728718b0da9836323c5d24224945c0b045af5e492a20fcb5937a  src/lib/trace.ts
 36ddc3cef9ec2ccacb89b41129ed2ac5d199694257778390cea7cdb34014c001  steps/events.ts
 7e456dbc68391eb447d2644b402dad93d208205aae75ade885155d5e74916229  steps/messages.ts
-deb0a4922b321818f45188c769cdd49544238309b6ef59b4f1918ef560ba0f87  steps/world.ts
+ce270ac391c5e816820ab156812d9dc5969d0b8d5eb91072484ccca9ee9acbb1  steps/world.ts
 90065b4aa73ec474ee1a28bc4728e63651c3a70701ecbb245cf8ece14a7dc4b6  test/asyncapi.test.ts
 4a7177f03e4ee1e018859239f07725918ec2defbbe37117b862096bda7c68fa1  test/changelog.test.ts
 e0106d4f823ff226e349708463568f53c6eb937821baf314414b98b8e137e80e  test/cloudevents.test.ts

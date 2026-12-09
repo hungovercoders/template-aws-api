@@ -23,6 +23,8 @@ export class ApiWorld extends World {
   last: Reply = { status: 0, headers: new Headers(), body: undefined };
   /** Who the next calls are made as; undefined calls anonymously. Only matters for operations the contract secures. */
   caller: string | undefined;
+  /** What else the caller's token says - a role, a tenant - for operations that decide by it (`context.caller.claims`). */
+  claims: Record<string, string> = {};
   /** Scenario-scoped memory for step definitions, e.g. records a Given step created, by name. */
   remembered = new Map<string, any>();
 
@@ -36,7 +38,7 @@ export class ApiWorld extends World {
       method,
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
-        ...(this.caller === undefined ? {} : { authorization: `Bearer ${tokenFor(this.caller)}` }),
+        ...(this.caller === undefined ? {} : { authorization: `Bearer ${tokenFor(this.caller, this.claims)}` }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
