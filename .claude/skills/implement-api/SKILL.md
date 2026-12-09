@@ -258,6 +258,9 @@ breaks the contract gets `application/problem+json`:
   A scenario about an anonymous caller often still needs a Given to set data
   up as a signed-in one: set `this.caller` for the Given's calls and restore
   it afterwards.
+- **Time** - a rule about dates reads `context.now`, never `new Date()`. A step sets
+  `this.now = "<ISO date-time>"` to make its calls at that time (a quote priced 31 days
+  ago), and `undefined` for the real time again. Only the local stack honours it.
 - **Each scenario starts from an empty table.**
 - Step files are every `steps/**/*.ts`; a file of shared helpers there is fine.
 

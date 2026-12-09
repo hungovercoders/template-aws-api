@@ -213,7 +213,7 @@ const overrides = await emulatorEnv();
 // message wait: a failing message is offered again, and given up on, in
 // seconds. Terraform ignores a TF_VAR_ for a variable the stack does not have.
 // Firehose writes each event as it arrives, so a test of the data does not wait for a buffer.
-const quick = { TF_VAR_consume_timeout: "5", TF_VAR_consume_visibility_timeout: "5", TF_VAR_consume_max_receives: "2", TF_VAR_data_buffer_seconds: "0" };
+const quick = { TF_VAR_consume_timeout: "5", TF_VAR_consume_visibility_timeout: "5", TF_VAR_consume_max_receives: "2", TF_VAR_data_buffer_seconds: "0", TF_VAR_test_clock: "true" };
 // The `repo` tag, from the git remote (scripts/tags.ts) - or this folder, where there is no remote to read.
 const remote = spawnSync(process.execPath, ["--import", "tsx", "scripts/tags.ts", "repo"], { encoding: "utf8" });
 const tags = { TF_VAR_repo: (remote.status === 0 && remote.stdout.trim()) || "https://localhost/local" };

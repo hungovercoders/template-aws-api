@@ -15,6 +15,12 @@ variable "cors_allowed_origins" {
   default     = []
 }
 
+variable "test_clock" {
+  description = "Lets a request say what the time is (the x-test-now header), so a test can set up the past. Only the local test stack turns it on; leave it off anywhere real."
+  type        = bool
+  default     = false
+}
+
 variable "jwt_issuer" {
   description = "Issuer URL of the tokens callers present, e.g. https://cognito-idp.eu-west-2.amazonaws.com/<pool-id>. Required when the contract secures any operation."
   type        = string

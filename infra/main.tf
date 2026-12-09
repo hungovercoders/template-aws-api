@@ -222,6 +222,8 @@ resource "aws_lambda_function" "api" {
       # Names the service on every log line (src/lib/log.ts), in OpenTelemetry's terms.
       OTEL_SERVICE_NAME = var.name
       TABLE_NAME        = aws_dynamodb_table.this.name
+      # Whether a request may say what the time is (src/lib/router.ts); on for the local test stack alone.
+      TEST_CLOCK = var.test_clock ? "on" : "off"
       # component:asyncapi:start
       # The `source` of every CloudEvent this API publishes.
       EVENT_SOURCE = "/${var.name}"

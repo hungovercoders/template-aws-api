@@ -25,6 +25,8 @@ export class ApiWorld extends World {
   caller: string | undefined;
   /** What else the caller's token says - a role, a tenant - for operations that decide by it (`context.caller.claims`). */
   claims: Record<string, string> = {};
+  /** What the time is for the next calls (an ISO date-time), to set up the past; undefined is the real time. Operations read it as `context.now`. */
+  now: string | undefined;
   /** Scenario-scoped memory for step definitions, e.g. records a Given step created, by name. */
   remembered = new Map<string, any>();
 
@@ -39,6 +41,7 @@ export class ApiWorld extends World {
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...(this.caller === undefined ? {} : { authorization: `Bearer ${tokenFor(this.caller, this.claims)}` }),
+        ...(this.now === undefined ? {} : { "x-test-now": this.now }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
