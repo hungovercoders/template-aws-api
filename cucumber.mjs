@@ -6,4 +6,6 @@ export default {
   format: ["progress"],
   strict: true,
   publish: false,
+  // One part of the scenarios, when several stacks share them out (local/shards.mjs): "2/4".
+  ...(process.env.SHARD ? { shard: process.env.SHARD } : {}),
 };

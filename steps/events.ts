@@ -23,6 +23,8 @@ const publishes = (asyncOperations as readonly { action: string }[]).some((opera
 
 /** Every type a scenario saw published, for `task publish:check`. */
 const seen = new Set<string>();
+/** Where this run keeps its records (see steps/world.ts). */
+const LOCAL = process.env.LOCAL_DIR ?? ".local";
 /** When the run began, and when the scenario did: an event is this scenario's if it happened since. */
 const runBegan = Date.now();
 let began = runBegan;
@@ -115,9 +117,9 @@ AfterAll(async function () {
     const all = await published(runBegan);
     held(all);
     // Which events they were, for a gate that follows them further than the bus.
-    mkdirSync(".local", { recursive: true });
-    writeFileSync(".local/event-ids-published.json", JSON.stringify(all.map((event) => event.id)) + "\n");
+    mkdirSync(LOCAL, { recursive: true });
+    writeFileSync(`${LOCAL}/event-ids-published.json`, JSON.stringify(all.map((event) => event.id)) + "\n");
   }
-  mkdirSync(".local", { recursive: true });
-  writeFileSync(".local/events-published.json", JSON.stringify([...seen].sort(), null, 2) + "\n");
+  mkdirSync(LOCAL, { recursive: true });
+  writeFileSync(`${LOCAL}/events-published.json`, JSON.stringify([...seen].sort(), null, 2) + "\n");
 });

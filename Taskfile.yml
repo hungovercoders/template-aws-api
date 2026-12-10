@@ -317,6 +317,11 @@ tasks:
     cmds:
       - node local/data.ts test
 
+  data:landed:
+    desc: Gate - every event of the data contract landed in S3, and so was tested, on a stack the scenarios ran against in the last full feature run
+    cmds:
+      - node local/data.ts landed
+
   data:query:
     desc: Query the events kept in S3 with SQL through DuckDB, a view per event already defined, <event> over the Parquet and <event>_raw over the last 2 days of raw JSON (DATA_RAW_DAYS) - task data:query -- "select * from beer_rated_v1"; with no SQL, its shell. The newest data contract major, or DATA_MAJOR=v<N> (ENV=local|aws, default local)
     interactive: true
@@ -354,9 +359,14 @@ tasks:
       - node scripts/components.ts add {{.CLI_ARGS}}
 
   component:acceptance:
-    desc: Gate - what the optional components hold the last feature run to; used by acceptance, against a stack that is already up
+    desc: Gate - what the optional components hold the last feature run to, from what it recorded; used by acceptance, once every scenario has run
     cmds:
       - node scripts/components.ts run acceptance
+
+  component:stack:
+    desc: Gate - what the optional components test on the stack the scenarios ran against, while it is still up; used by acceptance
+    cmds:
+      - node scripts/components.ts run stack
 
   component:gates:
     desc: Gate - the gates the optional components still in this repository add to task ci
@@ -606,10 +616,29 @@ tasks:
       - node local/stack.mjs -- task contract:fuzz:run
 
   acceptance:
-    desc: Gate - features, that they reach every documented response, then fuzz - one stack, infra/ applied to AWS Emulator, called through its API Gateway
+    desc: Gate - features, that they reach every documented response, and fuzz - the scenarios in parts (SHARDS, by default one for every two cores, up to 4) and the fuzz run, all at once, each on a stack of its own, infra/ applied to an AWS Emulator and called through its API Gateway (FUZZ=apart leaves the fuzz run to task contract:fuzz)
+    deps: [build, emulator:install]
+    env:
+      SHARDS: '{{.SHARDS}}'
+      FUZZ: '{{.FUZZ | default "with"}}'
+    cmds:
+      - node local/shards.mjs
+      - task: responses:check
+      - task: component:acceptance
+
+  acceptance:part:
+    desc: One part of the scenarios (SHARD=2/4) on a stack of its own, and what the components test on that stack - what CI runs as a job for each part, before task acceptance:gather
     deps: [build, emulator:install]
     cmds:
-      - node local/stack.mjs -- task features:run responses:check component:acceptance contract:fuzz:run
+      - node local/stack.mjs -- task features:run component:stack
+
+  acceptance:gather:
+    desc: Gate - what every part of the scenarios recorded, brought together from .local/parts/<part>/, reaches every documented response and what the components hold a full run to
+    deps: [generate]
+    cmds:
+      - node local/shards.mjs gather .local/parts
+      - task: responses:check
+      - task: component:acceptance
 
   features:run:
     desc: The feature files against a stack that is already up (BASE_URL); used by features and acceptance
@@ -617,7 +646,7 @@ tasks:
       - npx cucumber-js {{.CLI_ARGS}}
 
   contract:fuzz:run:
-    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance
+    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance. FUZZ_PHASES runs some of its phases (examples, coverage, fuzzing, stateful) - CI shares them out over two jobs
     cmds:
       # Start from an empty table whatever ran before.
       - node local/table.ts reset
@@ -625,6 +654,7 @@ tasks:
         uvx --from "schemathesis=={{.SCHEMATHESIS_VERSION}}" schemathesis run src/generated/openapi.json
         --url "$BASE_URL" --seed 1 --max-examples 25 --request-timeout 10
         --tls-verify "$AWS_CA_BUNDLE" -H "Authorization: Bearer $(node local/token.ts fuzz)"
+        ${FUZZ_PHASES:+--phases "$FUZZ_PHASES"}
         --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance
 
   build:
@@ -672,6 +702,12 @@ tasks:
   ci:
     desc: Every gate, in order - the definition of done. Red until the contract and features are implemented.
     cmds:
+      - task: ci:static
+      - task: acceptance
+
+  ci:static:
+    desc: Every gate of task ci that needs no stack, in order
+    cmds:
       - task: skeleton:check
       - task: docs:check
       - task: skills:check
@@ -687,7 +723,6 @@ tasks:
       - task: infra:validate
       - task: tags:check
       - task: component:gates
-      - task: acceptance
 
   check:
     desc: The fast gates for the stage in .stage (template, spec, implemented) - nothing started, nothing downloaded. What the pre-push hook runs.

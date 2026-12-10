@@ -100,6 +100,7 @@ Before(async function () {
 });
 
 AfterAll(function () {
-  mkdirSync(".local", { recursive: true });
-  writeFileSync(".local/messages-delivered.json", JSON.stringify([...delivered].sort(), null, 2) + "\n");
+  const local = process.env.LOCAL_DIR ?? ".local"; // where this run keeps its records (see steps/world.ts)
+  mkdirSync(local, { recursive: true });
+  writeFileSync(`${local}/messages-delivered.json`, JSON.stringify([...delivered].sort(), null, 2) + "\n");
 });

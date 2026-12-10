@@ -120,7 +120,7 @@ From that one declaration:
 | --- | --- |
 | AWS | Terraform puts an API Gateway JWT authorizer on exactly the secured routes. It verifies the token and answers 401 itself; the Lambda never sees an unauthenticated request. |
 | Your code | A secured operation always has `context.caller` (`subject` and the token's `claims`). |
-| Local stack and CI | The same authorizer, on AWS Emulator: it checks a token's shape, issuer and audience, not its signature. In step definitions, set `this.caller = "<subject>"`; by hand, `node local/token.ts <subject>` prints a token. |
+| Local stack and CI | The same authorizer, on AWS Emulator: it checks a token's shape, issuer and audience, not its signature. In step definitions, set `this.caller = "<subject>"`, and `this.claims = { role: "..." }` for what else its token says; by hand, `node local/token.ts <subject> [claim=value ...]` prints a token. |
 | `spec:check` | A secured operation must use an HTTP bearer scheme and document 401. |
 
 Deploying a contract with secured operations needs to know who issues the

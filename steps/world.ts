@@ -15,6 +15,8 @@ export type Reply = { status: number; headers: Headers; body: any };
 
 /** Every "operationId status" a scenario was answered with, for `task responses:check`. */
 const answered = new Set<string>();
+/** Where this run keeps its records: .local, or a directory of its own when several stacks run at once (local/shards.mjs). */
+const LOCAL = process.env.LOCAL_DIR ?? ".local";
 
 export class ApiWorld extends World {
   /** Set by local/stack.mjs: the API's endpoint on AWS Emulator. */
@@ -23,6 +25,10 @@ export class ApiWorld extends World {
   last: Reply = { status: 0, headers: new Headers(), body: undefined };
   /** Who the next calls are made as; undefined calls anonymously. Only matters for operations the contract secures. */
   caller: string | undefined;
+  /** What else the caller's token says - a role, a tenant - for operations that decide by it (`context.caller.claims`). */
+  claims: Record<string, string> = {};
+  /** What the time is for the next calls (an ISO date-time), to set up the past; undefined is the real time. Operations read it as `context.now`. */
+  now: string | undefined;
   /** Scenario-scoped memory for step definitions, e.g. records a Given step created, by name. */
   remembered = new Map<string, any>();
 
@@ -36,7 +42,8 @@ export class ApiWorld extends World {
       method,
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
-        ...(this.caller === undefined ? {} : { authorization: `Bearer ${tokenFor(this.caller)}` }),
+        ...(this.caller === undefined ? {} : { authorization: `Bearer ${tokenFor(this.caller, this.claims)}` }),
+        ...(this.now === undefined ? {} : { "x-test-now": this.now }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -100,6 +107,6 @@ Before(async function (this: ApiWorld) {
 
 // What the scenarios were answered with, for the gate that holds the contract to it.
 AfterAll(function () {
-  mkdirSync(".local", { recursive: true });
-  writeFileSync(".local/responses-answered.json", JSON.stringify([...answered].sort(), null, 2) + "\n");
+  mkdirSync(LOCAL, { recursive: true });
+  writeFileSync(`${LOCAL}/responses-answered.json`, JSON.stringify([...answered].sort(), null, 2) + "\n");
 });

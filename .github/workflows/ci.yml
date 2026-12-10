@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # scripts/ci-plan.mjs looks for the marker an earlier run left when a part passed
 
 jobs:
   # Green on every branch, whatever `ci` is. The gates of the stage the
@@ -25,24 +26,79 @@ jobs:
       - run: task check
       - run: task infra:validate tags:check
 
-  ci:
+  # `task ci`, every gate of it, shared out so that it takes the time of its
+  # longest part and not the sum: the gates that need no stack, the scenarios in
+  # four parts and the fuzz run in two, each a job with a stack of its own.
+  # First, what this run has to do at all (scripts/ci-plan.mjs): a part whose
+  # every input has passed before, unchanged, is not run again - a change to the
+  # README brings up no stack. A push to main runs everything.
+  plan:
+    name: what has changed
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      static: ${{ steps.plan.outputs.static }}
+      scenarios: ${{ steps.plan.outputs.scenarios }}
+      fuzz: ${{ steps.plan.outputs.fuzz }}
+      static_marker: ${{ steps.plan.outputs.static_marker }}
+      scenarios_marker: ${{ steps.plan.outputs.scenarios_marker }}
+      fuzz_marker: ${{ steps.plan.outputs.fuzz_marker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: plan
+        run: node scripts/ci-plan.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  static:
+    name: the gates that need no stack
+    needs: plan
+    if: needs.plan.outputs.static == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # spec:compat compares the contract with the last published one
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
-      # Every gate, exactly as you run it locally. Red by design until the
-      # contract and feature files in specs/ are implemented.
-      - run: task ci
+      - run: task ci:static
+
+  scenarios:
+    name: scenarios ${{ matrix.part }}/4
+    needs: plan
+    if: needs.plan.outputs.scenarios == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      SHARD: ${{ matrix.part }}/4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - run: task acceptance:part
       - name: AWS Emulator log
         if: failure()
         run: tail -n 200 .local/emulator.log 2>/dev/null || true
-      # The bundle the gates passed is the one deployed: the deploy job builds
+      # What this part recorded, for the gates that hold all the parts together to the contract.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: records-${{ matrix.part }}
+          path: |
+            .local/responses-answered.json
+            .local/events-published.json
+            .local/messages-delivered.json
+            .local/data-landed.v*.json
+          include-hidden-files: true # .local is one
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+      # The bundle the scenarios passed is the one deployed: the deploy job builds
       # nothing, so no dependency runs while it holds AWS credentials.
       - name: Keep the bundle for the deploy job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+        if: matrix.part == 1 && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -50,6 +106,95 @@ jobs:
           if-no-files-found: error
           # Kept as long as any artifact, so the deploy job can be run again by
           # itself later; replaced when the whole run is.
+          overwrite: true
+
+  gather:
+    name: the scenarios together
+    needs: [plan, scenarios]
+    if: needs.plan.outputs.scenarios == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: records-*
+          path: .local/parts
+      - run: task acceptance:gather
+
+  fuzz:
+    name: fuzz (${{ matrix.phases }})
+    needs: plan
+    if: needs.plan.outputs.fuzz == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every phase of the fuzz run, the longest by itself.
+        phases: [coverage, 'examples,fuzzing,stateful']
+    env:
+      FUZZ_PHASES: ${{ matrix.phases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - run: task contract:fuzz
+      - name: AWS Emulator log
+        if: failure()
+        run: tail -n 200 .local/emulator.log 2>/dev/null || true
+
+  # The one answer: green when every part passed, now or - its inputs unchanged -
+  # in an earlier run. Red by design until the contract and feature files in
+  # specs/ are implemented.
+  ci:
+    needs: [plan, static, scenarios, gather, fuzz]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAN: ${{ needs.plan.result }}
+      STATIC: ${{ needs.plan.outputs.static }} ${{ needs.static.result }}
+      SCENARIOS: ${{ needs.plan.outputs.scenarios }} ${{ needs.scenarios.result }}
+      GATHER: ${{ needs.plan.outputs.scenarios }} ${{ needs.gather.result }}
+      FUZZ: ${{ needs.plan.outputs.fuzz }} ${{ needs.fuzz.result }}
+    steps:
+      - name: Every part passed, or has passed before with the same inputs
+        run: |
+          failed=0
+          [ "$PLAN" = success ] || { echo "the plan was not made ($PLAN), so nothing is known to have passed"; failed=1; }
+          for part in STATIC SCENARIOS GATHER FUZZ; do
+            case "${!part}" in
+              "run success") echo "$part passed" ;;
+              "skip skipped") echo "$part passed before with the same inputs, and was not run again" ;;
+              blocked*) echo "$part cannot run: nothing is implemented yet (.stage) - red by design"; failed=1 ;;
+              *) echo "$part did not pass (${!part})"; failed=1 ;;
+            esac
+          done
+          exit $failed
+      # The proof a later run looks for before it skips a part (scripts/ci-plan.mjs).
+      - if: always()
+        run: echo "passed at ${{ github.sha }}" > passed.txt
+      - if: always() && needs.static.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.plan.outputs.static_marker }}
+          path: passed.txt
+          retention-days: 30
+          overwrite: true
+      - if: always() && needs.gather.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.plan.outputs.scenarios_marker }}
+          path: passed.txt
+          retention-days: 30
+          overwrite: true
+      - if: always() && needs.fuzz.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.plan.outputs.fuzz_marker }}
+          path: passed.txt
+          retention-days: 30
           overwrite: true
 
   # Opt-in. Skipped until the repository variable AWS_DEPLOY_ROLE_ARN is set;

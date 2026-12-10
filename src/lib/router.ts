@@ -21,6 +21,16 @@ function callerOf(event: APIGatewayProxyEventV2): Caller | undefined {
   return claims && typeof claims.sub === "string" ? { subject: claims.sub, claims } : undefined;
 }
 
+/**
+ * When the request is happening. The real time - except on the local test stack (TEST_CLOCK=on),
+ * where a scenario may say what the time is with the x-test-now header, to set up the past.
+ */
+function nowOf(event: APIGatewayProxyEventV2): Date {
+  const said = process.env.TEST_CLOCK === "on" ? event.headers?.["x-test-now"] : undefined;
+  const time = said === undefined ? NaN : Date.parse(said);
+  return Number.isNaN(time) ? new Date() : new Date(time);
+}
+
 /** A request that has already passed contract validation. */
 export type Context<K extends OperationId> = {
   path: Parameters<K, "path">;
@@ -29,6 +39,8 @@ export type Context<K extends OperationId> = {
   event: APIGatewayProxyEventV2;
   /** Always present for operations the contract secures; undefined otherwise. */
   caller: Caller | undefined;
+  /** When the request is happening: use it, never `new Date()`, for any rule about dates, so a scenario can set up the past. */
+  now: Date;
   /** Writes structured lines that carry this request's id and operation. */
   log: Logger;
 };
@@ -89,7 +101,7 @@ export function createHandler(routes: Routes): APIGatewayProxyHandlerV2 {
     }
 
     try {
-      return await handle({ ...checked.request, event, caller, log } as Context<never>);
+      return await handle({ ...checked.request, event, caller, now: nowOf(event), log } as Context<never>);
     } catch (error) {
       if (error instanceof HttpProblem) return problem(error.status, error.title, error.detail);
       log.error("unhandled error", { error });
