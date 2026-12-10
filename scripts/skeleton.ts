@@ -57,6 +57,7 @@ const SKELETON = [
   "test/slo.test.ts",
   "test/resources.test.ts",
   "test/example.test.ts",
+  "test/ci-plan.test.ts",
   "docs/data.md",
   "infra/",
   // The template's own skills. Skills copied from elsewhere are held by

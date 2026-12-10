@@ -172,7 +172,11 @@ task, and stops it. Emulated resources live in memory only.
   the fuzz run at the same time, each on an
   emulator and a stack of its own (the ports after `EMULATOR_PORT`, records
   in `.local/shard-<n>` and `.local/fuzz`), so nothing a scenario relies on
-  is shared. CI runs the fuzz as a job of its own (`FUZZ=apart`).
+  is shared.
+- **In CI** the parts are jobs: the gates that need no stack, the scenarios
+  in four (`acceptance:part`, then `acceptance:gather`) and the fuzz in two
+  (`FUZZ_PHASES`). A part whose inputs have all passed before is not run
+  again (`scripts/ci-plan.mjs`); a push to `main` runs everything.
 - **Telemetry:** the emulator reports anonymous usage data to AWS by default.
   The local stack turns it off in CI and leaves it alone elsewhere; set
   `EMULATOR_TELEMETRY=off` to turn it off ([details](https://docs.aws.amazon.com/emulator/latest/userguide/telemetry.html)).

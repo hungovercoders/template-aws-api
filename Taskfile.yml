@@ -626,13 +626,27 @@ tasks:
       - task: responses:check
       - task: component:acceptance
 
+  acceptance:part:
+    desc: One part of the scenarios (SHARD=2/4) on a stack of its own, and what the components test on that stack - what CI runs as a job for each part, before task acceptance:gather
+    deps: [build, emulator:install]
+    cmds:
+      - node local/stack.mjs -- task features:run component:stack
+
+  acceptance:gather:
+    desc: Gate - what every part of the scenarios recorded, brought together from .local/parts/<part>/, reaches every documented response and what the components hold a full run to
+    deps: [install]
+    cmds:
+      - node local/shards.mjs gather .local/parts
+      - task: responses:check
+      - task: component:acceptance
+
   features:run:
     desc: The feature files against a stack that is already up (BASE_URL); used by features and acceptance
     cmds:
       - npx cucumber-js {{.CLI_ARGS}}
 
   contract:fuzz:run:
-    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance
+    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance. FUZZ_PHASES runs some of its phases (examples, coverage, fuzzing, stateful) - CI shares them out over two jobs
     cmds:
       # Start from an empty table whatever ran before.
       - node local/table.ts reset
@@ -640,6 +654,7 @@ tasks:
         uvx --from "schemathesis=={{.SCHEMATHESIS_VERSION}}" schemathesis run src/generated/openapi.json
         --url "$BASE_URL" --seed 1 --max-examples 25 --request-timeout 10
         --tls-verify "$AWS_CA_BUNDLE" -H "Authorization: Bearer $(node local/token.ts fuzz)"
+        ${FUZZ_PHASES:+--phases "$FUZZ_PHASES"}
         --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance
 
   build:
@@ -687,6 +702,12 @@ tasks:
   ci:
     desc: Every gate, in order - the definition of done. Red until the contract and features are implemented.
     cmds:
+      - task: ci:static
+      - task: acceptance
+
+  ci:static:
+    desc: Every gate of task ci that needs no stack, in order
+    cmds:
       - task: skeleton:check
       - task: docs:check
       - task: skills:check
@@ -702,7 +723,6 @@ tasks:
       - task: infra:validate
       - task: tags:check
       - task: component:gates
-      - task: acceptance
 
   check:
     desc: The fast gates for the stage in .stage (template, spec, implemented) - nothing started, nothing downloaded. What the pre-push hook runs.

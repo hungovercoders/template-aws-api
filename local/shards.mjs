@@ -13,6 +13,7 @@
 //   SHARDS=4                            the scenarios in 4 parts, whatever the machine. Stacks that outnumber its cores
 //                                       slow each other, and two requests a scenario sends "at once" then stop overlapping
 //   FUZZ=apart                          leave the fuzz run out: something else runs it (CI, as a job of its own)
+//   node local/shards.mjs gather <dir>  put together what parts run elsewhere recorded, a directory each under <dir>
 // With AWS_ENDPOINT_URL set there is one endpoint and so one stack: the parts run on it one after another.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -32,7 +33,31 @@ const stack = ["local/stack.mjs", "--", "task"];
 // What each stack is held to while it is up: the scenarios, then what the components test on the stack itself.
 const scenarios = ["features:run", "component:stack"];
 
+// What the scenarios recorded, put together: the gates that follow read it as one run's.
+function gather(dirs) {
+  const landed = (name) => /^data-landed\.v\d+\.json$/.test(name);
+  const recorded = new Set([...RECORDS, ...dirs.flatMap((dir) => (existsSync(dir) ? readdirSync(dir).filter(landed) : []))]);
+  for (const name of readdirSync(".local")) if (landed(name)) rmSync(join(".local", name), { force: true });
+  for (const record of recorded) {
+    const found = dirs.map((dir) => join(dir, record)).filter((path) => existsSync(path));
+    rmSync(join(".local", record), { force: true });
+    if (found.length > 0) writeFileSync(join(".local", record), JSON.stringify([...new Set(found.flatMap((path) => JSON.parse(readFileSync(path, "utf8"))))].sort(), null, 2) + "\n");
+  }
+}
+
 mkdirSync(".local", { recursive: true });
+// CI runs each part as a job of its own (task acceptance:part) and brings what they recorded here.
+if (process.argv[2] === "gather") {
+  const from = process.argv[3] ?? "";
+  const dirs = existsSync(from) ? readdirSync(from).map((name) => join(from, name)) : [];
+  if (dirs.length === 0) {
+    console.error(`gather: nothing was recorded in ${from || "(no directory given)"} - each part of the scenarios leaves its records in a directory of its own there`);
+    process.exit(1);
+  }
+  gather(dirs);
+  console.log(`gathered what ${dirs.length} parts of the scenarios recorded into .local/`);
+  process.exit(0);
+}
 for (const name of readdirSync(".local")) if (/^(shard-\d+|fuzz)$/.test(name)) rmSync(join(".local", name), { recursive: true, force: true });
 
 if (process.env.AWS_ENDPOINT_URL) {
@@ -81,14 +106,7 @@ const results = await Promise.all(
   ),
 );
 
-// What the scenarios recorded, put together: the gates that follow read it as one run's.
-const recorded = new Set([...RECORDS, ...parts.flatMap((part) => (existsSync(part.dir) ? readdirSync(part.dir).filter((name) => /^data-landed\.v\d+\.json$/.test(name)) : []))]);
-for (const name of readdirSync(".local")) if (/^data-landed\.v\d+\.json$/.test(name)) rmSync(join(".local", name), { force: true });
-for (const record of recorded) {
-  const found = parts.map((part) => join(part.dir, record)).filter((path) => existsSync(path));
-  rmSync(join(".local", record), { force: true });
-  if (found.length > 0) writeFileSync(join(".local", record), JSON.stringify([...new Set(found.flatMap((path) => JSON.parse(readFileSync(path, "utf8"))))].sort(), null, 2) + "\n");
-}
+gather(parts.map((part) => part.dir));
 
 console.log("");
 for (const { part, status, seconds, error } of results) console.log(`${status === 0 ? "ok    " : "FAILED"}  ${part.name} (${seconds}s)${error ? ` - ${error}` : status === 0 ? "" : ` - see the lines marked [${part.name}] above, and ${part.dir}/emulator.log`}`);
