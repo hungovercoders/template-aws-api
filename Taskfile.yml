@@ -634,7 +634,7 @@ tasks:
 
   acceptance:gather:
     desc: Gate - what every part of the scenarios recorded, brought together from .local/parts/<part>/, reaches every documented response and what the components hold a full run to
-    deps: [install]
+    deps: [generate]
     cmds:
       - node local/shards.mjs gather .local/parts
       - task: responses:check
