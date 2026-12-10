@@ -72,7 +72,7 @@ Each gate fails for one reason and says what it is:
 - **`data:lint`, `data:check`, `data:compat`** - the data contract is not
   valid ODCS or breaks a house rule; disagrees with the AsyncAPI contract or
   leaves out what the infrastructure reads; or changed without its version
-  saying so. **`data:test`**, in `acceptance` after the features - an event
+  saying so. **`data:test`**, in `acceptance` after each stack's scenarios - an event
   the scenarios published never landed in S3, or the data that landed
   breaks the contract. See [Events as data](data.md#gates).
 <!-- component:data:end -->
@@ -167,6 +167,12 @@ task, and stops it. Emulated resources live in memory only.
   its own: `EMULATOR_PORT=9298 task ci`. `task emulator:docker` keeps an empty
   emulator up for your own tools; a stack can be applied to it once.
 - **Port:** `EMULATOR_PORT` (default 9297).
+- **Several at once:** `acceptance` shares the scenarios out in parts
+  (`SHARDS`; by default one for every two cores, up to 4) and runs them and
+  the fuzz run at the same time, each on an
+  emulator and a stack of its own (the ports after `EMULATOR_PORT`, records
+  in `.local/shard-<n>` and `.local/fuzz`), so nothing a scenario relies on
+  is shared. CI runs the fuzz as a job of its own (`FUZZ=apart`).
 - **Telemetry:** the emulator reports anonymous usage data to AWS by default.
   The local stack turns it off in CI and leaves it alone elsewhere; set
   `EMULATOR_TELEMETRY=off` to turn it off ([details](https://docs.aws.amazon.com/emulator/latest/userguide/telemetry.html)).

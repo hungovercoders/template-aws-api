@@ -33,12 +33,13 @@ jobs:
         with:
           fetch-depth: 0 # spec:compat compares the contract with the last published one
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
-      # Every gate, exactly as you run it locally. Red by design until the
-      # contract and feature files in specs/ are implemented.
-      - run: task ci
+      # Every gate, exactly as you run it locally - but for the fuzz run, which
+      # the job below makes at the same time. Red by design until the contract
+      # and feature files in specs/ are implemented.
+      - run: task ci FUZZ=apart
       - name: AWS Emulator log
         if: failure()
-        run: tail -n 200 .local/emulator.log 2>/dev/null || true
+        run: tail -n 200 .local/shard-*/emulator.log 2>/dev/null || true
       # The bundle the gates passed is the one deployed: the deploy job builds
       # nothing, so no dependency runs while it holds AWS credentials.
       - name: Keep the bundle for the deploy job
@@ -52,10 +53,23 @@ jobs:
           # itself later; replaced when the whole run is.
           overwrite: true
 
+  # The fuzz run of `task ci`, beside it instead of after it: the same gate, on
+  # a stack of its own, so the two take the time of the longer and not the sum.
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - run: task contract:fuzz
+      - name: AWS Emulator log
+        if: failure()
+        run: tail -n 200 .local/emulator.log 2>/dev/null || true
+
   # Opt-in. Skipped until the repository variable AWS_DEPLOY_ROLE_ARN is set;
-  # see "Bring your AWS account" in docs/deploying.md. Deploys main once ci is green.
+  # see "Bring your AWS account" in docs/deploying.md. Deploys main once ci and fuzz are green.
   deploy:
-    needs: ci
+    needs: [ci, fuzz]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20

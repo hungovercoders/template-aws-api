@@ -18,7 +18,7 @@
 // a second run against one that already has it says so instead of failing.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -31,8 +31,11 @@ const children = [];
 const cleanups = [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// What a run keeps: .local, or - when several stacks run at once, each on an
+// emulator of its own (local/shards.mjs) - a directory of this stack's own.
+const local = process.env.LOCAL_DIR ?? ".local";
 // Written while `task dev` is up, for `task http`.
-const stackFile = join(".local", "stack.json");
+const stackFile = join(local, "stack.json");
 // The callers the local stack accepts; local/token.ts signs tokens to match.
 const jwt = { issuer: "https://issuer.invalid/", audience: "local" };
 
@@ -70,7 +73,7 @@ async function emulatorEnv() {
   if (await healthy(port, ca)) {
     console.log(`using the AWS Emulator already serving on port ${port}`);
   } else {
-    const log = openSync(join(".local", "emulator.log"), "w");
+    const log = openSync(join(local, "emulator.log"), "w");
     // AWS's own guidance: no usage telemetry from CI jobs. Anywhere else it is
     // the emulator's default (on) unless EMULATOR_TELEMETRY=off is set.
     const telemetry = process.env.CI ? ["-t", "off"] : [];
@@ -101,12 +104,12 @@ async function emulatorEnv() {
     children.push(emulator);
     let failed = null;
     emulator.on("error", (error) => (failed = `could not start AWS Emulator (${bin}): ${error.message}. ${hint}`));
-    emulator.on("exit", (code) => (failed ??= `AWS Emulator exited with code ${code}; see .local/emulator.log. ${hint}`));
+    emulator.on("exit", (code) => (failed ??= `AWS Emulator exited with code ${code}; see ${local}/emulator.log. ${hint}`));
     // A container takes longer to start than the native package.
     const seconds = docker ? 90 : 30;
     for (let i = 0; i < seconds * 2 && !failed && !(await healthy(port, ca)); i++) await sleep(500);
     if (failed || !(await healthy(port, ca))) {
-      console.error(failed ?? `AWS Emulator did not become healthy within ${seconds}s; see .local/emulator.log`);
+      console.error(failed ?? `AWS Emulator did not become healthy within ${seconds}s; see ${local}/emulator.log`);
       stop(1);
     }
     console.log(`AWS Emulator ready on https://127.0.0.1:${port}${docker ? " (in Docker)" : ""}`);
@@ -128,16 +131,35 @@ async function emulatorEnv() {
   };
 }
 
+// Terraform writes the Lambda's zip beside the definitions it applies, so
+// stacks applied at the same moment each need definitions of their own: a
+// copy of infra/ in this stack's directory, beside links to what infra/ reads
+// from its neighbours, using the providers infra/ already has.
+function ownInfra() {
+  if (!process.env.LOCAL_DIR) return "infra";
+  const copy = join(local, "infra");
+  rmSync(copy, { recursive: true, force: true });
+  mkdirSync(join(copy, ".terraform"), { recursive: true });
+  for (const name of readdirSync("infra")) if (statSync(join("infra", name)).isFile()) cpSync(join("infra", name), join(copy, name));
+  symlinkSync(resolve("infra", ".terraform", "providers"), join(copy, ".terraform", "providers"), "junction");
+  for (const neighbour of ["dist", "specs"]) {
+    rmSync(join(local, neighbour), { force: true });
+    symlinkSync(resolve(neighbour), join(local, neighbour), "junction");
+  }
+  return copy;
+}
+
 // Apply infra/ to the emulator. Its state lives in .local/ and is discarded
 // each run, because the emulator starts empty each run.
 let stackOutputs = {};
 function deploy(env) {
-  const state = resolve(".local", "emulator.tfstate");
+  const infra = ownInfra();
+  const state = resolve(local, "emulator.tfstate");
   // Each emulator writes a certificate of its own when it starts, so its hash
   // says which emulator a stack was applied to. One that has the stack already
   // - `task dev` still up, or one you started and ran against before - cannot
   // be reset: say so, rather than fail on everything that already exists.
-  const applied = resolve(".local", "emulator.applied");
+  const applied = resolve(local, "emulator.applied");
   const emulator = env.AWS_CA_BUNDLE && existsSync(env.AWS_CA_BUNDLE) ? createHash("sha256").update(readFileSync(env.AWS_CA_BUNDLE)).digest("hex") : null;
   if (emulator && existsSync(applied) && readFileSync(applied, "utf8").trim() === emulator) {
     const port = new URL(env.AWS_ENDPOINT_URL).port;
@@ -154,7 +176,7 @@ function deploy(env) {
   // init and apply print straight to the console, so a CI log shows what was
   // created; only `output` is captured.
   const terraform = (args, capture = false) => {
-    const result = spawnSync("terraform", ["-chdir=infra", ...args], {
+    const result = spawnSync("terraform", [`-chdir=${infra}`, ...args], {
       env,
       stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
       encoding: "utf8",
@@ -203,7 +225,7 @@ function lambdaLogs(env, group = "/aws/lambda/api-local") {
   console.error(["", "--- the end of the Lambda's log ---", ...lines.slice(-30)].join("\n"));
 }
 
-mkdirSync(".local", { recursive: true });
+mkdirSync(local, { recursive: true });
 if (!existsSync(join("dist", "handler.mjs"))) {
   console.error("dist/handler.mjs is missing - run `task build` first (the tasks that use the stack do)");
   process.exit(1);

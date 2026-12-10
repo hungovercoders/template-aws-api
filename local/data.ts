@@ -1,5 +1,6 @@
 // The events the API publishes, at rest in S3, from the command line.
 //   node local/data.ts test          - gate: the data that landed keeps the data contract (schema and quality rules)
+//   node local/data.ts landed        - gate: every event of the data contract landed, and so was tested, on a stack the scenarios ran against
 //   node local/data.ts query [sql]   - run SQL over the data with DuckDB, a view per event already defined; no SQL opens its shell
 //   node local/data.ts browse        - the same views in Harlequin
 //   node local/data.ts compact       - compact the raw JSON into Parquet now, as the daily schedule does
@@ -37,7 +38,7 @@ if (majors.length === 0) {
   process.exit(0);
 }
 // Every major is tested, each in a run of its own.
-if (process.argv[2] === "test" && !process.env.DATA_MAJOR && majors.length > 1) {
+if (["test", "landed"].includes(process.argv[2] ?? "") && !process.env.DATA_MAJOR && majors.length > 1) {
   for (const { major } of majors) {
     const run = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: "inherit", env: { ...process.env, DATA_MAJOR: `v${major}` } });
     if (run.status !== 0) process.exit(run.status ?? 1);
@@ -48,6 +49,22 @@ const chosen = process.env.DATA_MAJOR
   ? (majors.find(({ major }) => `v${major}` === process.env.DATA_MAJOR) ?? fail(`data: DATA_MAJOR is ${process.env.DATA_MAJOR}, which is not a live major (${majors.map(({ major }) => `v${major}`).join(", ")})`))
   : majors.at(-1)!;
 const CONTRACT = chosen.path;
+// Where this run keeps its records: .local, or a directory of its own when several stacks run at once (local/shards.mjs).
+const LOCAL = process.env.LOCAL_DIR ?? ".local";
+// Which events' data `test` found and tested, for `landed`: the scenarios may be shared out over several stacks,
+// and an event need only have landed on one of them.
+const LANDED = `data-landed.v${chosen.major}.json`;
+if (process.argv[2] === "landed") {
+  const record = join(".local", LANDED);
+  if (!existsSync(record)) fail(`data:landed failed\n  - ${record} is missing: run the features first (task acceptance does)`);
+  const landed = new Set(JSON.parse(readFileSync(record, "utf8")) as string[]);
+  const named = ((parseDocument(readFileSync(CONTRACT, "utf8")).toJS() as { schema?: { name: string; physicalName?: string }[] }).schema ?? []).filter((object) => object.physicalName);
+  const without = named.filter((object) => !landed.has(object.name));
+  // The scenarios publish every event (publish:check), so after them none may be missing.
+  if (without.length > 0) fail(["data:landed failed", ...without.map((object) => `  - no ${object.name} event landed, so its part of the contract was not tested`)].join("\n"));
+  console.log(`data:landed ok - ${CONTRACT}: the data of each of its ${named.length} events landed and was tested`);
+  process.exit(0);
+}
 // Inside `task acceptance` the stack's outputs are already in the environment.
 const inAcceptance = Boolean(process.env.DATA_BUCKET) && where === "local";
 const outputs = inAcceptance
@@ -123,7 +140,7 @@ const REAL_DATA = `That would put a copy of real data on this machine. Read it w
 
 async function test(): Promise<void> {
   // What an earlier version of this task kept here: a copy of the data. Nothing is kept any more.
-  for (const old of [resolve(".local", "data"), resolve(".local", "datacontract.test.yaml")]) rmSync(old, { recursive: true, force: true });
+  for (const old of [resolve(LOCAL, "data"), resolve(LOCAL, "datacontract.test.yaml")]) rmSync(old, { recursive: true, force: true });
   const given = process.env.DATA_DAYS ?? "2";
   if (where === "aws" && !/^[1-9]\d*$/.test(given)) fail(`data:test - DATA_DAYS is how many recent days of the deployed stack's data to test, a whole number from 1; it is "${given}"`);
   const days = where === "aws" ? Number(given) : undefined;
@@ -132,7 +149,7 @@ async function test(): Promise<void> {
 
   // What the scenarios published (steps/events.ts): the data is complete when each of them has landed.
   // They are the scenarios' own events, read here in memory to find their ids; nothing is written down.
-  const expected: string[] = inAcceptance && existsSync(".local/event-ids-published.json") ? JSON.parse(readFileSync(".local/event-ids-published.json", "utf8")) : [];
+  const expected: string[] = inAcceptance && existsSync(`${LOCAL}/event-ids-published.json`) ? JSON.parse(readFileSync(`${LOCAL}/event-ids-published.json`, "utf8")) : [];
   const ids = new Set<string>();
   const seen = new Set<string>();
   let objects = await recent();
@@ -159,9 +176,12 @@ async function test(): Promise<void> {
   if (undescribed.length > 0) problems.push(`events landed of a type the data contract does not describe: ${undescribed.join(", ")}`);
   const withData = schemas.filter((object) => objects.some((landed) => landed.type === object.physicalName));
   const without = schemas.filter((object) => !withData.includes(object));
-  // The scenarios publish every event (publish:check), so after them none may be missing. Any other time a quiet event is not a fault.
-  if (inAcceptance && expected.length > 0) problems.push(...without.map((object) => `no ${object.name} event landed, so its part of the contract was not tested`));
   if (problems.length > 0) fail(["data:test failed", ...problems.map((problem) => `  - ${problem}`)].join("\n"));
+  // After the scenarios none may be missing: `landed` holds the whole run to that, from what each stack records here.
+  if (inAcceptance) {
+    mkdirSync(LOCAL, { recursive: true });
+    writeFileSync(join(LOCAL, LANDED), JSON.stringify(withData.map((object) => object.name).sort(), null, 2) + "\n");
+  }
   if (withData.length === 0) return console.log(`data:test - nothing has landed in s3://${bucket}/${prefix}${days ? ` in the last ${days} days` : ""}, so there is nothing to test`);
 
   // Plain JSON is tested where it is. The Data Contract CLI cannot read a gzipped file, so those are unpacked first.
@@ -191,7 +211,7 @@ async function test(): Promise<void> {
   const tested = schemas.filter((object) => objects.some((landed) => landed.type === object.physicalName));
 
   // One contract for each event that has data: the contract as written, pointed at where that event's data is.
-  const dir = resolve(".local", "datacontract.test");
+  const dir = resolve(LOCAL, "datacontract.test");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const contract = parseDocument(readFileSync(CONTRACT, "utf8")).toJS() as { schema: SchemaObject[] };
@@ -296,7 +316,7 @@ async function testParquet(expected: string[], days: number | undefined, runCli:
   if (compacted.length === 0) return console.log(`data:test - nothing has been compacted into s3://${bucket}/${parquetPrefix}${days ? ` in the last ${days} whole days` : ""}, so there is no Parquet to test`);
 
   // One contract for each event type and place, as for the raw JSON, read as Parquet; and an id is there once.
-  const dir = resolve(".local", "datacontract.test-parquet");
+  const dir = resolve(LOCAL, "datacontract.test-parquet");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const contract = parseDocument(readFileSync(CONTRACT, "utf8")).toJS() as { schema: (SchemaObject & { properties?: { name: string; quality?: unknown[] }[] })[] };
@@ -388,7 +408,7 @@ async function views(canReadS3: boolean): Promise<string> {
   console.error(
     `data: ${defined.length > 0 ? `views ${defined.join(", ")}` : "no views"} over s3://${bucket}/${prefix} (<event>_raw: the last ${given} days, DATA_RAW_DAYS widens it) and s3://${bucket}/${parquetPrefix} (<event>: every day compacted)${quiet.length > 0 ? `; no Parquet yet for ${quiet.join(", ")}` : ""}`,
   );
-  const file = resolve(".local", `data-${where}.sql`);
+  const file = resolve(LOCAL, `data-${where}.sql`);
   mkdirSync(dirname(file), { recursive: true });
   // It holds the credentials the views read with: readable by nobody else, and gone when the task ends,
   // however it ends - an interrupt meant for a query must not stop this before it has tidied up.
@@ -419,4 +439,4 @@ else if (command === "query") {
   const run = spawnSync("uvx", ["--with", `duckdb==${duckdbVersion()}`, `harlequin==${version}`, "--init-path", init], { stdio: "inherit" });
   rmSync(init, { force: true });
   process.exit(run.status ?? 1);
-} else fail("data: test | query [sql] | browse | compact");
+} else fail("data: test | landed | query [sql] | browse | compact");

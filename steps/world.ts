@@ -15,6 +15,8 @@ export type Reply = { status: number; headers: Headers; body: any };
 
 /** Every "operationId status" a scenario was answered with, for `task responses:check`. */
 const answered = new Set<string>();
+/** Where this run keeps its records: .local, or a directory of its own when several stacks run at once (local/shards.mjs). */
+const LOCAL = process.env.LOCAL_DIR ?? ".local";
 
 export class ApiWorld extends World {
   /** Set by local/stack.mjs: the API's endpoint on AWS Emulator. */
@@ -105,6 +107,6 @@ Before(async function (this: ApiWorld) {
 
 // What the scenarios were answered with, for the gate that holds the contract to it.
 AfterAll(function () {
-  mkdirSync(".local", { recursive: true });
-  writeFileSync(".local/responses-answered.json", JSON.stringify([...answered].sort(), null, 2) + "\n");
+  mkdirSync(LOCAL, { recursive: true });
+  writeFileSync(`${LOCAL}/responses-answered.json`, JSON.stringify([...answered].sort(), null, 2) + "\n");
 });

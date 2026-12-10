@@ -9,8 +9,8 @@ implement for it: no code of yours writes to the bucket, and none should.
 
 ## What changes for you
 
-- `task acceptance` has one more gate, `data:test`, after the features and
-  before the fuzz run: every event the scenarios published must have landed
+- `task acceptance` has one more gate, `data:test`, after the features, on each
+  stack they ran against: every event the scenarios published must have landed
   in S3, and the data must keep the contract - types, required properties,
   limits and quality rules.
 - The data contract is part of `specs/`: read-only, like the rest. Never run

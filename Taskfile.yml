@@ -317,6 +317,11 @@ tasks:
     cmds:
       - node local/data.ts test
 
+  data:landed:
+    desc: Gate - every event of the data contract landed in S3, and so was tested, on a stack the scenarios ran against in the last full feature run
+    cmds:
+      - node local/data.ts landed
+
   data:query:
     desc: Query the events kept in S3 with SQL through DuckDB, a view per event already defined, <event> over the Parquet and <event>_raw over the last 2 days of raw JSON (DATA_RAW_DAYS) - task data:query -- "select * from beer_rated_v1"; with no SQL, its shell. The newest data contract major, or DATA_MAJOR=v<N> (ENV=local|aws, default local)
     interactive: true
@@ -354,9 +359,14 @@ tasks:
       - node scripts/components.ts add {{.CLI_ARGS}}
 
   component:acceptance:
-    desc: Gate - what the optional components hold the last feature run to; used by acceptance, against a stack that is already up
+    desc: Gate - what the optional components hold the last feature run to, from what it recorded; used by acceptance, once every scenario has run
     cmds:
       - node scripts/components.ts run acceptance
+
+  component:stack:
+    desc: Gate - what the optional components test on the stack the scenarios ran against, while it is still up; used by acceptance
+    cmds:
+      - node scripts/components.ts run stack
 
   component:gates:
     desc: Gate - the gates the optional components still in this repository add to task ci
@@ -606,10 +616,15 @@ tasks:
       - node local/stack.mjs -- task contract:fuzz:run
 
   acceptance:
-    desc: Gate - features, that they reach every documented response, then fuzz - one stack, infra/ applied to AWS Emulator, called through its API Gateway
+    desc: Gate - features, that they reach every documented response, and fuzz - the scenarios in parts (SHARDS, by default one for every two cores, up to 4) and the fuzz run, all at once, each on a stack of its own, infra/ applied to an AWS Emulator and called through its API Gateway (FUZZ=apart leaves the fuzz run to task contract:fuzz)
     deps: [build, emulator:install]
+    env:
+      SHARDS: '{{.SHARDS}}'
+      FUZZ: '{{.FUZZ | default "with"}}'
     cmds:
-      - node local/stack.mjs -- task features:run responses:check component:acceptance contract:fuzz:run
+      - node local/shards.mjs
+      - task: responses:check
+      - task: component:acceptance
 
   features:run:
     desc: The feature files against a stack that is already up (BASE_URL); used by features and acceptance
