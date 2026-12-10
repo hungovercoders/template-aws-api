@@ -1,6 +1,6 @@
 // The gates and generators of the AsyncAPI contract (tools/asyncapi), run
 // against a contract of the test's own in a temporary repository.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -147,9 +147,8 @@ test.each<[string, string, (document: Document) => void]>([
 });
 
 // --- The gates, as they are run ----------------------------------------------
-// Each run starts node and loads AsyncAPI's parser; a test makes several, so the tests run at once -
-// and on a machine with few cores each then takes as long as all of them used to.
-vi.setConfig({ testTimeout: 300_000 });
+// Each run starts node and loads AsyncAPI's parser; a test makes several.
+vi.setConfig({ testTimeout: 120_000 });
 const script = resolve("tools/asyncapi/asyncapi.ts");
 const ENVELOPE = resolve("tools/asyncapi/cloudevent.yaml");
 const tsx = import.meta.resolve("tsx");
@@ -157,14 +156,10 @@ const root = mkdtempSync(join(tmpdir(), "asyncapi-test-"));
 // Never the repository these tests live in, whatever a hook has exported.
 const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_") && name !== "SPEC_BASELINE")), NODE_OPTIONS: "" };
 // The last published contract is the commit the fixture was made with.
-// Not waited for with the thread: the tests run at once, each in a repository of its own.
-const run = (cwd: string, ...args: string[]) =>
-  new Promise<{ status: number | null; output: string }>((done) => {
-    const child = spawn(process.execPath, ["--import", tsx, script, ...args], { cwd, env: { ...env, SPEC_BASELINE: "HEAD" } });
-    let output = "";
-    for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (output += chunk));
-    child.on("close", (status) => done({ status, output }));
-  });
+const run = (cwd: string, ...args: string[]) => {
+  const result = spawnSync(process.execPath, ["--import", tsx, script, ...args], { cwd, encoding: "utf8", env: { ...env, SPEC_BASELINE: "HEAD" } });
+  return { status: result.status, output: result.stdout + result.stderr };
+};
 const git = (cwd: string, ...args: string[]) => {
   const result = spawnSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr}`);
@@ -187,39 +182,39 @@ const repository = (name: string, contract: string | null = CONTRACT) => {
 };
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-test.concurrent("an API with no AsyncAPI contract has nothing to check", async () => {
+test("an API with no AsyncAPI contract has nothing to check", () => {
   const dir = repository("none", null);
   for (const command of ["check", "compat", "generate", "examples"]) {
-    const result = await run(dir, command);
+    const result = run(dir, command);
     expect(result.output).toContain("no specs/contracts/asyncapi.v<N>.yaml");
     expect(result.status).toBe(0);
   }
 });
 
-test.concurrent("check passes a valid contract whose every operation has a scenario", async () => {
-  expect((await run(repository("valid"), "check")).output).toContain("asyncapi:check ok - 2 operations (1 received, 1 published)");
+test("check passes a valid contract whose every operation has a scenario", () => {
+  expect(run(repository("valid"), "check").output).toContain("asyncapi:check ok - 2 operations (1 received, 1 published)");
 });
 
-test.concurrent("check names an operation no scenario is tagged for", async () => {
+test("check names an operation no scenario is tagged for", () => {
   const dir = repository("uncovered");
   write(dir, "specs/features/events.feature", FEATURE.replace("  @operation:publish_beer_created_v1\n", ""));
-  const result = await run(dir, "check");
+  const result = run(dir, "check");
   expect(result.status).toBe(1);
   expect(result.output).toContain("operation publish_beer_created_v1 has no scenario tagged @operation:publish_beer_created_v1");
 });
 
-test.concurrent("check says what is wrong with an invalid contract", async () => {
-  const result = await run(repository("invalid", CONTRACT.replace("action: receive", "action: listen")), "check");
+test("check says what is wrong with an invalid contract", () => {
+  const result = run(repository("invalid", CONTRACT.replace("action: receive", "action: listen")), "check");
   expect(result.status).toBe(1);
   expect(result.output).toContain("not a valid AsyncAPI document");
   expect(result.output).toContain("action");
 });
 
-test.concurrent("compat holds info.version to what changed", async () => {
+test("compat holds info.version to what changed", () => {
   const dir = repository("compat");
   const publish = (document: Document) => write(dir, "specs/contracts/asyncapi.v1.yaml", stringify(document));
-  const compat = async () => await run(dir, "compat");
-  expect((await compat()).output).toContain("unchanged since");
+  const compat = () => run(dir, "compat");
+  expect(compat().output).toContain("unchanged since");
 
   // A breaking change to a published major is refused, whatever the version says:
   // the changed event is a new version beside the old one, or a new major file.
@@ -228,36 +223,36 @@ test.concurrent("compat holds info.version to what changed", async () => {
     data(d).required = ["beer_id", "name"];
   });
   publish({ ...breaking, info: { ...breaking.info, version: "1.1.0" } });
-  expect((await compat()).status).toBe(1);
-  expect((await compat()).output).toContain("Publish a changed event as a new version beside the old one");
-  expect((await compat()).output).toContain("remove /components/schemas/BeerCreatedEvent/allOf/1/properties/data/properties/abv");
+  expect(compat().status).toBe(1);
+  expect(compat().output).toContain("Publish a changed event as a new version beside the old one");
+  expect(compat().output).toContain("remove /components/schemas/BeerCreatedEvent/allOf/1/properties/data/properties/abv");
   publish({ ...breaking, info: { ...breaking.info, version: "2.0.0" } });
-  expect((await compat()).status).toBe(1);
+  expect(compat().status).toBe(1);
 
   // The same change as a new major beside the published one breaks nobody.
   write(dir, "specs/contracts/asyncapi.v1.yaml", CONTRACT);
   write(dir, "specs/contracts/asyncapi.v2.yaml", stringify({ ...breaking, info: { ...breaking.info, version: "2.0.0" } }));
-  expect((await compat()).status).toBe(0);
-  expect((await compat()).output).toContain("v2 (specs/contracts/asyncapi.v2.yaml): new since");
+  expect(compat().status).toBe(0);
+  expect(compat().output).toContain("v2 (specs/contracts/asyncapi.v2.yaml): new since");
   rmSync(join(dir, "specs/contracts/asyncapi.v2.yaml"));
 
   // Any other change needs a new minor version; an edit that changes nothing, any new version.
   const added = edited((d) => (data(d).properties.brewery_id = { type: "string" }));
   publish(added);
-  expect((await compat()).output).toContain("needs at least a new minor version");
+  expect(compat().output).toContain("needs at least a new minor version");
   publish({ ...added, info: { ...added.info, version: "1.1.0" } });
-  expect((await compat()).status).toBe(0);
+  expect(compat().status).toBe(0);
   write(dir, "specs/contracts/asyncapi.v1.yaml", `${CONTRACT}# a comment\n`);
-  expect((await compat()).output).toContain("every published edit needs a new version");
+  expect(compat().output).toContain("every published edit needs a new version");
 });
 
-test.concurrent("a published major is retired only once it was published deprecated", async () => {
+test("a published major is retired only once it was published deprecated", () => {
   const dir = repository("retire");
   write(dir, "specs/contracts/asyncapi.v2.yaml", CONTRACT.replace("version: 1.0.0", "version: 2.0.0"));
   git(dir, "add", "-A");
   git(dir, "commit", "-q", "-m", "v2 beside v1");
   rmSync(join(dir, "specs/contracts/asyncapi.v1.yaml"));
-  const sudden = await run(dir, "compat");
+  const sudden = run(dir, "compat");
   expect(sudden.status).toBe(1);
   expect(sudden.output).toContain("specs/contracts/asyncapi.v1.yaml was removed, but the published one was not deprecated");
 
@@ -265,36 +260,36 @@ test.concurrent("a published major is retired only once it was published depreca
   git(dir, "add", "-A");
   git(dir, "commit", "-q", "-m", "v1 deprecated");
   rmSync(join(dir, "specs/contracts/asyncapi.v1.yaml"));
-  const announced = await run(dir, "compat");
+  const announced = run(dir, "compat");
   expect(announced.status).toBe(0);
   expect(announced.output).toContain("v1 (specs/contracts/asyncapi.v1.yaml): retired");
 });
 
-test.concurrent("check holds a file to its major and an event's names to its type's version", async () => {
+test("check holds a file to its major and an event's names to its type's version", () => {
   const dir = repository("names");
   write(dir, "specs/contracts/asyncapi.v1.yaml", CONTRACT.replace("version: 1.0.0", "version: 2.0.0"));
-  expect((await run(dir, "check")).output).toContain("a file holds one major");
+  expect(run(dir, "check").output).toContain("a file holds one major");
   write(dir, "specs/contracts/asyncapi.v1.yaml", CONTRACT.replaceAll("publish_beer_created_v1", "publish_beer_created"));
   write(dir, "specs/features/events.feature", FEATURE.replaceAll("publish_beer_created_v1", "publish_beer_created"));
-  expect((await run(dir, "check")).output).toContain("operation publish_beer_created carries v1 messages, so its name ends _v1");
+  expect(run(dir, "check").output).toContain("operation publish_beer_created carries v1 messages, so its name ends _v1");
   write(dir, "specs/contracts/asyncapi.v1.yaml", CONTRACT.replaceAll("beer_created_v1", "beer_created").replaceAll("publish_beer_created", "publish_beer_created_v1"));
   write(dir, "specs/features/events.feature", FEATURE);
-  expect((await run(dir, "check")).output).toContain("message beer_created has type com.example.catalogue.beer.created.v1, so its name ends _v1");
+  expect(run(dir, "check").output).toContain("message beer_created has type com.example.catalogue.beer.created.v1, so its name ends _v1");
   rmSync(join(dir, "specs/contracts/asyncapi.v1.yaml"));
   write(dir, "specs/contracts/asyncapi.yaml", CONTRACT);
-  expect((await run(dir, "check")).output).toContain("specs/contracts/asyncapi.yaml is not read");
+  expect(run(dir, "check").output).toContain("specs/contracts/asyncapi.yaml is not read");
 });
 
-test.concurrent("every message is a CloudEvent with a type of its own, named the house way", async () => {
-  const problems = async (name: string, edit: (document: Document) => void) => (await run(repository(name, stringify(edited(edit))), "check")).output;
+test("every message is a CloudEvent with a type of its own, named the house way", () => {
+  const problems = (name: string, edit: (document: Document) => void) => run(repository(name, stringify(edited(edit))), "check").output;
   const beer = (d: Document) => d.components.schemas.BeerCreatedEvent;
-  expect((await problems("bare", (d) => (beer(d).allOf = [beer(d).allOf[1]])))).toContain("message beer_created_v1 is not a CloudEvent: its payload must extend the envelope");
-  expect((await problems("untyped", (d) => delete beer(d).allOf[1].properties.type))).toContain("message beer_created_v1 does not fix its type");
-  expect((await problems("shared", (d) => (beer(d).allOf[1].properties.type.const = "com.example.registry.brewery.closed.v1")))).toContain("have the same type");
-  expect((await problems("dataless", (d) => (beer(d).allOf[1].required = [])))).toContain("does not require and describe its data");
+  expect(problems("bare", (d) => (beer(d).allOf = [beer(d).allOf[1]]))).toContain("message beer_created_v1 is not a CloudEvent: its payload must extend the envelope");
+  expect(problems("untyped", (d) => delete beer(d).allOf[1].properties.type)).toContain("message beer_created_v1 does not fix its type");
+  expect(problems("shared", (d) => (beer(d).allOf[1].properties.type.const = "com.example.registry.brewery.closed.v1"))).toContain("have the same type");
+  expect(problems("dataless", (d) => (beer(d).allOf[1].required = []))).toContain("does not require and describe its data");
 });
 
-test.concurrent("the house rules lint the contract's names and its event types", async () => {
+test("the house rules lint the contract's names and its event types", () => {
   const lint = (name: string, edit: (document: Document) => void) => {
     const dir = repository(name, stringify(edited(edit)));
     const result = spawnSync(resolve("node_modules/.bin/spectral"), ["lint", "specs/contracts/asyncapi.v1.yaml", "--ruleset", resolve("rules/asyncapi.yaml"), "--fail-severity", "warn"], { cwd: dir, encoding: "utf8", env });
@@ -313,83 +308,83 @@ test.concurrent("the house rules lint the contract's names and its event types",
   expect(lint("camel", (d) => (data(d).properties.beerId = { type: "string" })).output).toContain("house-property-names-snake-case");
 });
 
-test.concurrent("message names are one of a kind and never a path", async () => {
+test("message names are one of a kind and never a path", () => {
   const twice = edited((d) => (d.components.messages.beer_created_v1.name = "brewery_closed_v1"));
-  const dir = repository("twice", stringify(twice));
-  const check = await run(dir, "check");
+  const dir = repository("names", stringify(twice));
+  const check = run(dir, "check");
   expect(check.status).toBe(1);
   expect(check.output).toContain('message name "brewery_closed_v1" is used by more than one message');
-  expect((await run(dir, "examples")).status).toBe(1);
+  expect(run(dir, "examples").status).toBe(1);
 
   const path = repository("path", stringify(edited((d) => (d.components.messages.beer_created_v1.name = "../../outside"))));
-  expect((await run(path, "check")).output).toContain('message name "../../outside" is not lower snake_case');
-  expect((await run(path, "examples")).status).toBe(1);
+  expect(run(path, "check").output).toContain('message name "../../outside" is not lower snake_case');
+  expect(run(path, "examples").status).toBe(1);
   expect(existsSync(join(root, "outside.json"))).toBe(false);
 });
 
-test.concurrent("a schema that refers to itself is reported, not crashed on", async () => {
+test("a schema that refers to itself is reported, not crashed on", () => {
   const recursive = edited((d) => {
     d.components.schemas.Node = { type: "object", properties: { children: { type: "array", items: { $ref: "#/components/schemas/Node" } } } };
     data(d).properties.tree = { $ref: "#/components/schemas/Node" };
   });
   const dir = repository("recursive", stringify(recursive));
-  expect((await run(dir, "check")).output).toContain("asyncapi:check ok");
-  expect((await run(dir, "examples")).status).toBe(0);
-  const generated = await run(dir, "generate");
+  expect(run(dir, "check").output).toContain("asyncapi:check ok");
+  expect(run(dir, "examples").status).toBe(0);
+  const generated = run(dir, "generate");
   expect(generated.output).not.toContain("Maximum call stack");
 });
 
-test.concurrent("two enums of the same name in different payloads keep their own values", async () => {
+test("two enums of the same name in different payloads keep their own values", () => {
   const enums = edited((d) => {
     data(d).properties.status = { type: "string", enum: ["draft", "live"] };
     d.components.schemas.BreweryClosedEvent.allOf[1].properties.data.properties.status = { type: "string", enum: ["closed", "sold"] };
   });
   const dir = repository("enums", stringify(enums));
-  expect((await run(dir, "generate")).status).toBe(0);
+  expect(run(dir, "generate").status).toBe(0);
   const types = readFileSync(join(dir, "src/generated/messages.d.ts"), "utf8");
   expect(types).toMatch(/"draft" \| "live"/);
   expect(types).toMatch(/"closed" \| "sold"/);
   expect(types).not.toMatch(/export enum/);
 });
 
-test.concurrent("removing a published contract is breaking, and examples are not left behind", async () => {
+test("removing a published contract is breaking, and examples are not left behind", () => {
   const dir = repository("removed");
-  await run(dir, "examples");
+  run(dir, "examples");
   rmSync(join(dir, "specs/contracts/asyncapi.v1.yaml"));
-  const compat = await run(dir, "compat");
+  const compat = run(dir, "compat");
   expect(compat.status).toBe(1);
   expect(compat.output).toContain("specs/contracts/asyncapi.v1.yaml was removed, but the published one was not deprecated");
-  expect((await run(dir, "examples", "check")).output).toContain("still has examples");
-  expect((await run(dir, "check")).status).toBe(0);
+  expect(run(dir, "examples", "check").output).toContain("still has examples");
+  expect(run(dir, "check").status).toBe(0);
 });
 
-test.concurrent("an example on a base schema is not taken for the whole message", async () => {
+test("an example on a base schema is not taken for the whole message", () => {
   const dir = repository("based");
   const envelope = parse(readFileSync(ENVELOPE, "utf8")) as Document;
   envelope.CloudEvent.example = { id: "only-the-base" };
   write(dir, "tools/asyncapi/cloudevent.yaml", stringify(envelope));
-  await run(dir, "examples");
+  run(dir, "examples");
   expect(JSON.parse(readFileSync(join(dir, "messages/beer_created_v1.json"), "utf8")).data).toEqual({ beer_id: "beer id", name: "name", abv: 0 });
 });
 
-test.concurrent("a change to the envelope every message extends is a breaking change to the contract", async () => {
+test("a change to the envelope every message extends is a breaking change to the contract", () => {
   const dir = repository("envelope");
   const envelope = parse(readFileSync(ENVELOPE, "utf8")) as Document;
-  expect((await run(dir, "compat")).output).toContain("unchanged since");
+  expect(run(dir, "compat").output).toContain("unchanged since");
   // Words about it are not a change to it.
   envelope.CloudEvent.properties.id.description = "Reworded.";
   write(dir, "tools/asyncapi/cloudevent.yaml", stringify(envelope));
-  expect((await run(dir, "compat")).output).toContain("unchanged since");
+  expect(run(dir, "compat").output).toContain("unchanged since");
   envelope.CloudEvent.required.push("subject");
   write(dir, "tools/asyncapi/cloudevent.yaml", stringify(envelope));
-  const compat = await run(dir, "compat");
+  const compat = run(dir, "compat");
   expect(compat.status).toBe(1);
   expect(compat.output).toContain("tools/asyncapi/cloudevent.yaml - the envelope every message extends");
 });
 
-test.concurrent("generate writes the resolved contract, a type for every payload and the table of operations", async () => {
+test("generate writes the resolved contract, a type for every payload and the table of operations", () => {
   const dir = repository("generated");
-  expect((await run(dir, "generate")).status).toBe(0);
+  expect(run(dir, "generate").status).toBe(0);
   const types = readFileSync(join(dir, "src/generated/messages.d.ts"), "utf8");
   expect(types).toContain("export interface BeerCreatedEvent {");
   expect(types).toContain("'type': 'com.example.catalogue.beer.created.v1';");
@@ -406,10 +401,10 @@ test.concurrent("generate writes the resolved contract, a type for every payload
   expect(JSON.stringify(JSON.parse(readFileSync(join(dir, "src/generated/asyncapi.json"), "utf8")))).not.toContain("x-parser-");
 });
 
-test.concurrent("examples are written from the contract and checked against it", async () => {
+test("examples are written from the contract and checked against it", () => {
   const dir = repository("examples");
-  expect((await run(dir, "examples", "check")).status).toBe(1);
-  expect((await run(dir, "examples")).status).toBe(0);
+  expect(run(dir, "examples", "check").status).toBe(1);
+  expect(run(dir, "examples").status).toBe(0);
   expect(JSON.parse(readFileSync(join(dir, "messages/beer_created_v1.json"), "utf8"))).toEqual({
     specversion: "1.0",
     id: "id",
@@ -418,18 +413,18 @@ test.concurrent("examples are written from the contract and checked against it",
     time: "2026-01-01T00:00:00Z",
     data: { beer_id: "beer id", name: "name", abv: 0 },
   });
-  expect((await run(dir, "examples", "check")).output).toContain("asyncapi:examples:check ok");
+  expect(run(dir, "examples", "check").output).toContain("asyncapi:examples:check ok");
   // One that no longer matches, and one for a message that is gone.
   writeFileSync(join(dir, "messages/beer_created_v1.json"), "{}\n");
   write(dir, "messages/old.json", "{}\n");
-  const stale = await run(dir, "examples", "check");
+  const stale = run(dir, "examples", "check");
   expect(stale.output).toContain("messages/beer_created_v1.json does not match the contract");
   expect(stale.output).toContain("messages/old.json is not a message in the contract");
-  await run(dir, "examples");
+  run(dir, "examples");
   expect(existsSync(join(dir, "messages/old.json"))).toBe(false);
 });
 
-test.concurrent("moving a contract changes how it spells the envelope's path, which is not a change to a message", async () => {
+test("moving a contract changes how it spells the envelope's path, which is not a change to a message", () => {
   const at = (ref: string) => ({ components: { schemas: { Thing: { allOf: [{ $ref: ref }, { type: "object" }] } } } });
   expect(enveloped(at("../tools/asyncapi/cloudevent.yaml#/CloudEvent"))).toEqual(enveloped(at("../../tools/asyncapi/cloudevent.yaml#/CloudEvent")));
   expect(enveloped(at("#/components/schemas/Other"))).toEqual(at("#/components/schemas/Other"));
