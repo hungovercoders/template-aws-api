@@ -147,8 +147,9 @@ test.each<[string, string, (document: Document) => void]>([
 });
 
 // --- The gates, as they are run ----------------------------------------------
-// Each run starts node and loads AsyncAPI's parser; a test makes several, so the tests run at once.
-vi.setConfig({ testTimeout: 120_000 });
+// Each run starts node and loads AsyncAPI's parser; a test makes several, so the tests run at once -
+// and on a machine with few cores each then takes as long as all of them used to.
+vi.setConfig({ testTimeout: 300_000 });
 const script = resolve("tools/asyncapi/asyncapi.ts");
 const ENVELOPE = resolve("tools/asyncapi/cloudevent.yaml");
 const tsx = import.meta.resolve("tsx");
