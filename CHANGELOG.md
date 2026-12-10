@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-11-28
+
+### Features
+
+- alarms link to their runbook section, and resources say what they are ([#139](../../pull/139))
+
 ## 2026-11-22
 
 ### Documentation
