@@ -91,6 +91,7 @@ jobs:
             .local/events-published.json
             .local/messages-delivered.json
             .local/data-landed.v*.json
+          include-hidden-files: true # .local is one
           if-no-files-found: error
           retention-days: 1
           overwrite: true
