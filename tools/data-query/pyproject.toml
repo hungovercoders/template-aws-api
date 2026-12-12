@@ -1,0 +1,15 @@
+# DuckDB queries the events kept in S3 (`task data:query`) and Harlequin browses
+# them (`task data:browse`), on the same DuckDB. Apart from tools/data, whose
+# Data Contract CLI needs an older DuckDB; locked the same way (uv.lock).
+[project]
+name = "template-aws-api-data-query-tools"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = [
+  "duckdb==2.0.0",
+  "duckdb-cli==2.0.0",
+  "harlequin==2.17.0",
+]
+
+[tool.uv]
+package = false

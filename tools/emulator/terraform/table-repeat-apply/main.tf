@@ -1,7 +1,7 @@
 # An on-demand table, applied twice: the second apply changes one tag.
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.0" }
+    aws = { source = "hashicorp/aws", version = "6.73.0" }
   }
 }
 

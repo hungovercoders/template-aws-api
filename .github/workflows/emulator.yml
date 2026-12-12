@@ -23,7 +23,7 @@ permissions:
 jobs:
   gaps:
     name: emulator gaps
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       tested: ${{ steps.results.outputs.tested }}
@@ -49,6 +49,8 @@ jobs:
             echo "The emulator pin did not move: nothing to test."
           fi
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
         if: steps.pin.outputs.moved == 'true'
       - name: Test every gap
         if: steps.pin.outputs.moved == 'true'
@@ -77,7 +79,7 @@ jobs:
     needs: gaps
     # Not from a pull request: its pin may never be merged.
     if: ${{ !cancelled() && needs.gaps.outputs.tested == 'true' && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -87,6 +89,8 @@ jobs:
         with:
           persist-credentials: false # the token is given to the one step that raises issues
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       # What the script imports, and nothing run: no package's install script.
       - run: npm ci --ignore-scripts && npm ci --ignore-scripts --prefix tools/emulator
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

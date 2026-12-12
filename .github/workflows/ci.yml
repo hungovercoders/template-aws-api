@@ -16,13 +16,15 @@ jobs:
   # implemented yet - still says when something that should hold has broken.
   stage:
     name: the gates of this stage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # spec:compat compares the contract with the last published one
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - run: task check
       - run: task infra:validate tags:check
 
@@ -34,7 +36,7 @@ jobs:
   # README brings up no stack. A push to main runs everything.
   plan:
     name: what has changed
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       static: ${{ steps.plan.outputs.static }}
@@ -54,20 +56,22 @@ jobs:
     name: the gates that need no stack
     needs: plan
     if: needs.plan.outputs.static == 'run'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # spec:compat compares the contract with the last published one
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - run: task ci:static
 
   scenarios:
     name: scenarios ${{ matrix.part }}/4
     needs: plan
     if: needs.plan.outputs.scenarios == 'run'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -78,6 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - run: task acceptance:part
       - name: AWS Emulator log
         if: failure()
@@ -112,11 +118,13 @@ jobs:
     name: the scenarios together
     needs: [plan, scenarios]
     if: needs.plan.outputs.scenarios == 'run'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: records-*
@@ -127,7 +135,7 @@ jobs:
     name: fuzz (${{ matrix.phases }})
     needs: plan
     if: needs.plan.outputs.fuzz == 'run'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -139,6 +147,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - run: task contract:fuzz
       - name: AWS Emulator log
         if: failure()
@@ -150,7 +160,7 @@ jobs:
   ci:
     needs: [plan, static, scenarios, gather, fuzz]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       PLAN: ${{ needs.plan.result }}
@@ -202,7 +212,7 @@ jobs:
   deploy:
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency: deploy
     permissions:
@@ -224,6 +234,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist

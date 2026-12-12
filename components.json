@@ -100,6 +100,8 @@
         "scripts/data.ts",
         "local/data.ts",
         "local/data_test.py",
+        "tools/data/",
+        "tools/data-query/",
         "rules/datacontract.yaml",
         "test/data.test.ts",
         "docs/data.md",

@@ -305,10 +305,8 @@ function check(): void {
 
 // --- Gate: a change is versioned ----------------------------------------------
 
-const cli = (args: string[]) => {
-  const version = process.env.DATACONTRACT_CLI_VERSION ?? stop("data: DATACONTRACT_CLI_VERSION is not set - run this through its task");
-  return spawnSync("uvx", ["--from", `datacontract-cli[duckdb]==${version}`, "datacontract", ...args], { encoding: "utf8" });
-};
+// The Data Contract CLI, at the version and with everything tools/data/uv.lock records.
+const cli = (args: string[]) => spawnSync("uv", ["run", "--project", "tools/data", "--locked", "datacontract", ...args], { encoding: "utf8" });
 
 function compat(): void {
   const ref = baseline();

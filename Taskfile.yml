@@ -1,5 +1,9 @@
 version: '3'
 
+# What each tool may report about its use: telemetry.env says it for every one
+# that can, on or off. The variables below are what the tools themselves read.
+dotenv: ['telemetry.env']
+
 vars:
   # AWS Emulator is pinned so every run, here and in CI, tests against the same
   # emulator. Versions: https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/versions.json
@@ -9,29 +13,25 @@ vars:
   # The AWS publishing key that signs the emulator packages (from its user guide).
   EMULATOR_KEY_FINGERPRINT: 98BCF336A3BE53B734E967C52E5BF49BD940F624
   EMULATOR_PORT: '{{.EMULATOR_PORT | default "9297"}}'
-  # Prism serves a mock of the contract. Only `task mock` uses it, so it is
-  # fetched on demand at this version rather than installed with the project.
-  PRISM_VERSION: 5.14.2
-  # schemathesis generates the fuzz requests. An exact version, so the fuzz gate
-  # only changes what it sends or checks in a commit; it runs through uvx.
-  SCHEMATHESIS_VERSION: 4.33.4
+  # Every other tool is pinned where its ecosystem records it, with a lock:
+  # mise.toml, package.json and tools/*/ (npm and uv), infra/ (Terraform), the
+  # workflows (actions by commit). `task pins:check` holds all of them to it.
   MOCK_PORT: '{{.MOCK_PORT | default "4010"}}'
   # component:data:start
   # The version of the Open Data Contract Standard specs/contracts/datacontract.v<N>.yaml are
   # written in: the one place it is chosen. Moving to the next is this line,
   # the contract's apiVersion, and whatever `task data:lint` then says.
   ODCS_VERSION: v3.2.0
-  # The Data Contract CLI lints, compares and tests the data contract; DuckDB
-  # queries the data and Harlequin browses it, on the same DuckDB. Exact
-  # versions; all three run through uvx.
-  DATACONTRACT_CLI_VERSION: 1.2.10
-  DUCKDB_VERSION: 2.0.0
-  HARLEQUIN_VERSION: 2.17.0
+  # The Data Contract CLI (tools/data) lints, compares and tests the data
+  # contract; DuckDB queries the data and Harlequin browses it (tools/data-query).
   # component:data:end
 
 env:
   # cucumber and the scripts load TypeScript directly.
   NODE_OPTIONS: --import tsx
+  EMULATOR_TELEMETRY: '{{.TELEMETRY_AWS_EMULATOR | default "on"}}'
+  CHECKPOINT_DISABLE: '{{if eq .TELEMETRY_TERRAFORM "off"}}1{{end}}'
+  SCARF_ANALYTICS: '{{if eq .TELEMETRY_SCARF "on"}}true{{else}}false{{end}}'
   # The emulator image local/stack.mjs runs on macOS and Windows. (Not named
   # EMULATOR_VERSION: the emulator workflow reads a change to that line as the pin moving.)
   EMULATOR_IMAGE: 'aws-emulator:{{.EMULATOR_VERSION}}'
@@ -123,6 +123,18 @@ tasks:
     deps: [install]
     cmds:
       - node scripts/changelog.ts check
+
+  pins:check:
+    desc: Gate - every dependency is at one exact version with a lock beside it - npm packages, the tools of mise.toml, Python tools (tools/*/uv.lock), Terraform providers, GitHub Actions by commit, container images by digest - and nothing is fetched by name alone when a task runs
+    deps: [install]
+    cmds:
+      - node scripts/pins.ts
+
+  telemetry:check:
+    desc: Gate - telemetry.env says on or off for every tool here that can report its use, and for nothing else
+    deps: [install]
+    cmds:
+      - node scripts/telemetry.ts
 
   # component:asyncapi:start
   asyncapi:install:
@@ -289,7 +301,7 @@ tasks:
         set -e
         set -- specs/contracts/datacontract.v*.yaml
         test -e "$1" || { echo "data:lint - no specs/contracts/datacontract.v<N>.yaml, so the events this API publishes are not kept as data"; exit 0; }
-        for contract in "$@"; do uvx --from "datacontract-cli[duckdb]=={{.DATACONTRACT_CLI_VERSION}}" datacontract lint "$contract"; done
+        for contract in "$@"; do uv run --project tools/data --locked datacontract lint "$contract"; done
         rules=rules/datacontract.yaml; test -f .spectral.datacontract.yaml && rules=.spectral.datacontract.yaml
         node --import tsx scripts/rulesets.ts "$rules" rules/datacontract.yaml
         npx spectral lint "$@" --ruleset "$rules" --fail-severity warn
@@ -305,15 +317,11 @@ tasks:
   data:compat:
     desc: Gate - each data contract major is compared with what was published of it (the Data Contract CLI), and its version is bumped to match; a breaking change is a new major file, whose data lands beside the old
     deps: [install]
-    env:
-      DATACONTRACT_CLI_VERSION: '{{.DATACONTRACT_CLI_VERSION}}'
     cmds:
       - node scripts/data.ts compat
 
   data:test:
     desc: Gate - the events that landed in S3 keep the data contract, schema and quality rules (the Data Contract CLI), tested where they are - nothing is copied. In acceptance it tests what the scenarios published, every one of which must have landed; ENV=aws tests the deployed stack's last DATA_DAYS days (2). Gzipped data (data_compression = GZIP) can only be tested from a copy - made for the local stack, and for ENV=aws only with DATA_COPY=yes - which is private and removed when the test ends
-    env:
-      DATACONTRACT_CLI_VERSION: '{{.DATACONTRACT_CLI_VERSION}}'
     cmds:
       - node local/data.ts test
 
@@ -325,17 +333,12 @@ tasks:
   data:query:
     desc: Query the events kept in S3 with SQL through DuckDB, a view per event already defined, <event> over the Parquet and <event>_raw over the last 2 days of raw JSON (DATA_RAW_DAYS) - task data:query -- "select * from beer_rated_v1"; with no SQL, its shell. The newest data contract major, or DATA_MAJOR=v<N> (ENV=local|aws, default local)
     interactive: true
-    env:
-      DUCKDB_VERSION: '{{.DUCKDB_VERSION}}'
     cmds:
       - node local/data.ts query {{.CLI_ARGS}}
 
   data:browse:
     desc: Browse the events kept in S3 in Harlequin, with the same views (ENV=local|aws, default local)
     interactive: true
-    env:
-      DUCKDB_VERSION: '{{.DUCKDB_VERSION}}'
-      HARLEQUIN_VERSION: '{{.HARLEQUIN_VERSION}}'
     cmds:
       - node local/data.ts browse
   # component:data:end
@@ -453,7 +456,10 @@ tasks:
     env:
       NODE_OPTIONS: ''
     cmds:
-      - npx --yes @stoplight/prism-cli@{{.PRISM_VERSION}} mock src/generated/openapi.json --port {{.MOCK_PORT}} {{.CLI_ARGS}}
+      # Prism serves the mock. Only this task uses it, so it is a package of its
+      # own (tools/mock), installed from its lock the first time it is needed.
+      - test -x tools/mock/node_modules/.bin/prism || npm ci --prefix tools/mock
+      - tools/mock/node_modules/.bin/prism mock src/generated/openapi.json --port {{.MOCK_PORT}} {{.CLI_ARGS}}
 
   http:generate:
     desc: Write http/contract.http - a ready-to-send request for every operation in the contract
@@ -559,13 +565,13 @@ tasks:
         else .tools/aws-emulator/opt/aws-emulator/bin/aws-emulator -v 2>/dev/null | grep -qx "Version: {{.EMULATOR_VERSION}}"; fi
 
   emulator:docker:
-    desc: 'Optional: keep an empty AWS Emulator running in Docker, for your own tools - the stack tasks start a fresh one of their own, and a stack can be applied to this one only once (EMULATOR_TELEMETRY=off turns its telemetry off)'
+    desc: 'Optional: keep an empty AWS Emulator running in Docker, for your own tools - the stack tasks start a fresh one of their own, and a stack can be applied to this one only once (telemetry.env says whether it reports its use)'
     cmds:
       - |
         EMULATOR_DOCKER=1 task emulator:install
         mkdir -p "$HOME/.aws/emulator"
         docker run --rm --memory=2g --memory-swap=2g -p 127.0.0.1:{{.EMULATOR_PORT}}:{{.EMULATOR_PORT}} \
-          -e HOME="$HOME" -e EMULATOR_TELEMETRY -v "$HOME/.aws/emulator:$HOME/.aws/emulator" aws-emulator:{{.EMULATOR_VERSION}} -p {{.EMULATOR_PORT}}
+          -e HOME="$HOME" $([ "$EMULATOR_TELEMETRY" = off ] && echo "-e EMULATOR_TELEMETRY=off") -v "$HOME/.aws/emulator:$HOME/.aws/emulator" aws-emulator:{{.EMULATOR_VERSION}} -p {{.EMULATOR_PORT}}
 
   emulator:gaps:install:
     desc: Install the AWS clients the gap tests call - a package of their own in tools/emulator, so the API's install does not carry them
@@ -651,7 +657,7 @@ tasks:
       # Start from an empty table whatever ran before.
       - node local/table.ts reset
       - >-
-        uvx --from "schemathesis=={{.SCHEMATHESIS_VERSION}}" schemathesis run src/generated/openapi.json
+        uv run --project tools/fuzz --locked schemathesis run src/generated/openapi.json
         --url "$BASE_URL" --seed 1 --max-examples 25 --request-timeout 10
         --tls-verify "$AWS_CA_BUNDLE" -H "Authorization: Bearer $(node local/token.ts fuzz)"
         ${FUZZ_PHASES:+--phases "$FUZZ_PHASES"}
@@ -709,6 +715,8 @@ tasks:
     desc: Every gate of task ci that needs no stack, in order
     cmds:
       - task: skeleton:check
+      - task: pins:check
+      - task: telemetry:check
       - task: docs:check
       - task: skills:check
       - task: spec:check

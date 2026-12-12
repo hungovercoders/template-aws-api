@@ -74,9 +74,12 @@ async function emulatorEnv() {
     console.log(`using the AWS Emulator already serving on port ${port}`);
   } else {
     const log = openSync(join(local, "emulator.log"), "w");
-    // AWS's own guidance: no usage telemetry from CI jobs. Anywhere else it is
-    // the emulator's default (on) unless EMULATOR_TELEMETRY=off is set.
-    const telemetry = process.env.CI ? ["-t", "off"] : [];
+    // Whether the emulator reports its use to AWS is said in telemetry.env
+    // (TELEMETRY_AWS_EMULATOR, which the Taskfile hands on as EMULATOR_TELEMETRY).
+    // A CI job never does, which is AWS's own guidance.
+    const quiet = Boolean(process.env.CI) || process.env.EMULATOR_TELEMETRY === "off";
+    const telemetry = quiet ? ["-t", "off"] : [];
+    console.log(`AWS Emulator telemetry: ${quiet ? "off" : "on"}${process.env.CI ? " (always off in CI)" : " (telemetry.env, unless EMULATOR_TELEMETRY is set in your shell)"}`);
     // AWS ships a native package for Linux only; elsewhere the emulator runs in Docker.
     const docker = process.env.EMULATOR_DOCKER === "1" || (process.platform !== "linux" && !process.env.AWS_EMULATOR_BIN);
     let bin, args, hint;
@@ -91,7 +94,7 @@ async function emulatorEnv() {
       // The emulator writes its credentials and certificate under HOME, so the
       // container shares that folder with the host at the same path.
       args = ["run", "--rm", "--name", name, "--memory=2g", "--memory-swap=2g", "-p", `127.0.0.1:${port}:${port}`,
-        "-e", `HOME=${homedir()}`, "-e", "EMULATOR_TELEMETRY", "-v", `${shared}:${shared}`,
+        "-e", `HOME=${homedir()}`, "-v", `${shared}:${shared}`,
         process.env.EMULATOR_IMAGE, "-p", String(port), ...telemetry];
       hint = "Is Docker running? Start Docker Desktop, then `task emulator:install` builds the emulator's image.";
     } else {
@@ -100,7 +103,9 @@ async function emulatorEnv() {
       args = ["-p", String(port), ...telemetry];
       hint = "Run `task emulator:install`.";
     }
-    const emulator = spawn(bin, args, { stdio: ["ignore", log, log] });
+    // The choice is in the flag above alone, so the emulator reads no second answer from its environment.
+    const { EMULATOR_TELEMETRY: _, ...childEnv } = process.env;
+    const emulator = spawn(bin, args, { stdio: ["ignore", log, log], env: childEnv });
     children.push(emulator);
     let failed = null;
     emulator.on("error", (error) => (failed = `could not start AWS Emulator (${bin}): ${error.message}. ${hint}`));

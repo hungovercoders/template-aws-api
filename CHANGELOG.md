@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-10
+
+### Features
+
+- token claims, a test clock, sliced local compaction and a parallel acceptance run ([#140](../../pull/140))
+
 ## 2026-11-28
 
 ### Features

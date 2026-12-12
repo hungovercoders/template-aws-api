@@ -58,6 +58,8 @@ const SKELETON = [
   "test/resources.test.ts",
   "test/example.test.ts",
   "test/ci-plan.test.ts",
+  "test/pins.test.ts",
+  "test/telemetry.test.ts",
   "docs/data.md",
   "infra/",
   // The template's own skills. Skills copied from elsewhere are held by
@@ -67,14 +69,18 @@ const SKELETON = [
   ".claude/skills/write-nfrs/",
 ];
 // A tool package's dependencies move with Renovate, like the root package.json, which is not skeleton either.
+// A Python tool project is skeleton but for its versions (below): it is what makes its directory a component's.
 // The tags' values are the API's own to set.
-const NOT_SOURCE = /(^|\/)\.terraform(\/|\.lock\.hcl$)|\.tfstate|^tools\/[^/]+\/package(-lock)?\.json$|^infra\/(tags|budget)\.auto\.tfvars\.json$/;
+const NOT_SOURCE = /(^|\/)\.terraform(\/|\.lock\.hcl$)|\.tfstate|^tools\/[^/]+\/(package(-lock)?\.json|uv\.lock)$|^infra\/(tags|budget)\.auto\.tfvars\.json$/;
 
 // Routine version bumps are not skeleton changes: pins are read as "some version".
 function normalised(path: string, text: string): string {
   const unix = text.replace(/\r\n/g, "\n");
   if (path === "Taskfile.yml") return unix.replace(/^(\s*\w+_VERSION:).*$/gm, "$1 *");
-  if (path.startsWith(".github/workflows/")) return unix.replace(/^(\s*-?\s*uses:\s*[^@\s]+)@\S+/gm, "$1@*");
+  if (path.startsWith(".github/workflows/")) return unix.replace(/^(\s*-?\s*uses:\s*[^@\s]+)@\S+/gm, "$1@*").replace(/^(\s*version:)\s*\d+\.\d+\.\d+/gm, "$1 *");
+  if (path.endsWith("pyproject.toml")) return unix.replace(/==[\w.]+/g, "==*");
+  if (path.endsWith(".tf")) return unix.replace(/(\bversion\s*=\s*)"\d+\.\d+\.\d+"/g, '$1"*"');
+  if (path.endsWith("Dockerfile")) return unix.replace(/@sha256:[0-9a-f]{64}/g, "@*");
   return unix;
 }
 

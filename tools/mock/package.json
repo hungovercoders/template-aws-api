@@ -1,0 +1,9 @@
+{
+  "name": "template-aws-api-mock-tools",
+  "private": true,
+  "type": "module",
+  "description": "Prism, which serves the mock of the contract for `task mock`. A package of its own, installed the first time the mock is asked for, so the API's install does not carry it.",
+  "devDependencies": {
+    "@stoplight/prism-cli": "5.14.2"
+  }
+}

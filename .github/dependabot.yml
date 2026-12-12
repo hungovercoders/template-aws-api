@@ -1,5 +1,5 @@
 # Dependabot: security fixes for the dependencies GitHub's advisory database
-# covers - the npm packages and the GitHub Actions. Version updates are
+# covers - the npm packages, the Python tools and the GitHub Actions. Version updates are
 # Renovate's (renovate.json), so each ecosystem allows Dependabot no version
 # pull requests; a security update is not held by that limit.
 #
@@ -12,6 +12,7 @@ updates:
     directories:
       - "/"
       - "/tools/emulator"
+      - "/tools/mock"
       # component:asyncapi:start
       - "/tools/asyncapi"
       # component:asyncapi:end
@@ -23,6 +24,24 @@ updates:
       include: scope
     groups:
       npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directories:
+      - "/tools/fuzz"
+      # component:data:start
+      - "/tools/data"
+      - "/tools/data-query"
+      # component:data:end
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      python-security:
         applies-to: security-updates
         patterns: ["*"]
 
