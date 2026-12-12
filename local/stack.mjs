@@ -79,7 +79,7 @@ async function emulatorEnv() {
     // A CI job never does, which is AWS's own guidance.
     const quiet = Boolean(process.env.CI) || process.env.EMULATOR_TELEMETRY === "off";
     const telemetry = quiet ? ["-t", "off"] : [];
-    console.log(`AWS Emulator telemetry: ${quiet ? "off" : "on"}${process.env.CI ? " (always off in CI)" : " (telemetry.env)"}`);
+    console.log(`AWS Emulator telemetry: ${quiet ? "off" : "on"}${process.env.CI ? " (always off in CI)" : " (telemetry.env, unless EMULATOR_TELEMETRY is set in your shell)"}`);
     // AWS ships a native package for Linux only; elsewhere the emulator runs in Docker.
     const docker = process.env.EMULATOR_DOCKER === "1" || (process.platform !== "linux" && !process.env.AWS_EMULATOR_BIN);
     let bin, args, hint;
