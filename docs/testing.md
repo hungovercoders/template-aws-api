@@ -177,9 +177,10 @@ task, and stops it. Emulated resources live in memory only.
   in four (`acceptance:part`, then `acceptance:gather`) and the fuzz in two
   (`FUZZ_PHASES`). A part whose inputs have all passed before is not run
   again (`scripts/ci-plan.mjs`); a push to `main` runs everything.
-- **Telemetry:** the emulator reports anonymous usage data to AWS by default.
-  The local stack turns it off in CI and leaves it alone elsewhere; set
-  `EMULATOR_TELEMETRY=off` to turn it off ([details](https://docs.aws.amazon.com/emulator/latest/userguide/telemetry.html)).
+- **Telemetry:** `telemetry.env` says on or off for every tool here that can
+  report its use - the emulator, Terraform, Scarf - and is yours to change;
+  `task telemetry:check` holds it complete. In CI the emulator is always off.
+- **Pins:** every dependency is one exact, locked version (`task pins:check`).
 
 ### How close to production the tests are
 

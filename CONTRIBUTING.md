@@ -58,8 +58,8 @@ task skeleton:lock      # accept the skeleton as it is now, then commit skeleton
 ```
 
 The changed lock shows in the diff, so a reviewer sees that the skeleton
-moved and asks why. Version pins (`*_VERSION` in `Taskfile.yml`, action
-versions in the workflow) are ignored, so dependency updates do not trip it.
+moved and asks why. Version pins (`*_VERSION` in `Taskfile.yml`, actions,
+providers, image digests) are ignored, so dependency updates do not trip it.
 If the change would help every API, make it in the template instead.
 
 ## What gets documented
@@ -121,7 +121,7 @@ The example is kept on `main` as what each step adds, never as branches:
 - **Never rewrite what is pushed.** `main` is protected
   (`.github/rulesets/protect-demo-branches.json`); only add commits or merges.
 - `renovate.json` keeps npm, GitHub Actions, Terraform, mise, the emulator,
-  Prism and schemathesis pins and the skill sources moving; install the
+  the Python tools' pins and the skill sources moving; install the
   Renovate app to switch it on. An emulator update merges
   itself once `template` passes, which needs auto-merge allowed on the
   repository and `skeleton delivers the example` required on `main`.

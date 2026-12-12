@@ -2,7 +2,7 @@
 # bucket, which is the call infra/data.tf avoids by going through Cloud Control.
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.0" }
+    aws = { source = "hashicorp/aws", version = "6.73.0" }
   }
 }
 

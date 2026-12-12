@@ -4,16 +4,16 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = "6.73.0"
     }
     archive = {
       source  = "hashicorp/archive"
-      version = "~> 2.7"
+      version = "2.8.1"
     }
     # component:data:start
     awscc = {
       source  = "hashicorp/awscc"
-      version = "~> 1.0"
+      version = "1.110.0"
     }
     # component:data:end
   }

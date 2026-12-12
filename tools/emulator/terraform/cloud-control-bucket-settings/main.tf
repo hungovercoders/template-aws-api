@@ -3,7 +3,7 @@
 # aws_s3_bucket_* resources because the emulator refuses them here.
 terraform {
   required_providers {
-    awscc = { source = "hashicorp/awscc", version = "~> 1.0" }
+    awscc = { source = "hashicorp/awscc", version = "1.110.0" }
   }
 }
 

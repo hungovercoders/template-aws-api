@@ -4,7 +4,7 @@
 
 `task data:test` (local/data.ts) writes one contract for each event that has
 data, pointed at where that event's data is, and runs this once for them all
-through uvx, at the CLI's pinned version. It is the CLI's own test, called
+through uv, at the version tools/data locks. It is the CLI's own test, called
 through its Python interface for one reason: its command line cannot be told
 where AWS Emulator's certificate is, and a connection handed to it can.
 """

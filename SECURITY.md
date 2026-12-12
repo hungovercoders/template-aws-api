@@ -35,8 +35,12 @@ So you know what to rely on, and what to check when reporting:
   resources. The roles it makes carry a permissions boundary it cannot
   change, and the job builds nothing: it deploys the bundle the gates
   passed. See [Deploy](docs/deploying.md#deploy).
+- **Every dependency is pinned** to one exact version with a lock, actions by
+  commit and images by digest (`task pins:check`); a new version is a commit.
+- **What tools report** about their use is written down in `telemetry.env`,
+  on or off for each (`task telemetry:check`).
 - **Vulnerable dependencies** get a pull request from Dependabot
-  (`.github/dependabot.yml`): the npm packages and GitHub Actions, one per
+  (`.github/dependabot.yml`): npm, the Python tools and GitHub Actions, one per
   ecosystem, held to every gate. Turn on Dependabot alerts and security
   updates under Settings → Code security; version updates stay Renovate's.
 - **AWS Emulator is verified** against AWS's signing key before it is used,

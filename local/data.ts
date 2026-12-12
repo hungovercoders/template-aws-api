@@ -234,15 +234,14 @@ async function test(): Promise<void> {
     writeFileSync(file, doc.toString({ lineWidth: 0 }));
     return file;
   });
-  const version = process.env.DATACONTRACT_CLI_VERSION ?? fail("data: DATACONTRACT_CLI_VERSION is not set - run this through `task data:test`");
   // The CLI finds the region as boto3 does, which does not read AWS_REGION.
   const region = process.env.AWS_DEFAULT_REGION ?? process.env.AWS_REGION;
   const env = { ...process.env, ...(region ? { AWS_DEFAULT_REGION: region } : {}) };
-  const run = spawnSync("uvx", ["--from", `datacontract-cli[duckdb,s3]==${version}`, "python", "local/data_test.py", "data", ...contracts], { stdio: "inherit", env });
+  const run = spawnSync("uv", ["run", "--project", "tools/data", "--locked", "python", "local/data_test.py", "data", ...contracts], { stdio: "inherit", env });
   if (run.status !== 0) fail(`data:test failed - the data in s3://${bucket}/${prefix} does not keep ${CONTRACT} (above)`);
   const how = copy ? "from an unpacked copy that has been removed" : "where it is";
   console.log(`data:test ok - the data in s3://${bucket}/${prefix} keeps the data contract, tested ${how}: ${tested.length} events' data${skipped.length > 0 ? ` (${skipped.length} days of gzipped data not tested)` : ""}${without.length > 0 ? `; none yet for ${without.map((object) => object.name).join(", ")}` : ""}`);
-  await testParquet(expected, days, (contracts) => spawnSync("uvx", ["--from", `datacontract-cli[duckdb,s3]==${version}`, "python", "local/data_test.py", "data", ...contracts], { stdio: "inherit", env }).status === 0);
+  await testParquet(expected, days, (contracts) => spawnSync("uv", ["run", "--project", "tools/data", "--locked", "python", "local/data_test.py", "data", ...contracts], { stdio: "inherit", env }).status === 0);
 }
 
 /**
@@ -419,9 +418,9 @@ async function views(canReadS3: boolean): Promise<string> {
   return file;
 }
 
-// DuckDB's own command line, and the DuckDB inside Harlequin, at the one version the Taskfile pins: they share extensions.
-const duckdbVersion = () => process.env.DUCKDB_VERSION ?? fail("data: DUCKDB_VERSION is not set - run this through its task");
-const duckdb = (args: string[], inherit = false) => spawnSync("uvx", ["--from", `duckdb-cli==${duckdbVersion()}`, "duckdb", ...args], inherit ? { stdio: "inherit" } : { encoding: "utf8" });
+// DuckDB's own command line, and the DuckDB inside Harlequin, at the one version tools/data-query locks: they share extensions.
+const queryTool = (tool: string, args: string[], inherit = false) => spawnSync("uv", ["run", "--project", "tools/data-query", "--locked", tool, ...args], inherit ? { stdio: "inherit" } : { encoding: "utf8" });
+const duckdb = (args: string[], inherit = false) => queryTool("duckdb", args, inherit);
 const canReadS3 = () => duckdb(["-c", "INSTALL httpfs; LOAD httpfs;"]).status === 0;
 
 const [command, ...rest] = process.argv.slice(2);
@@ -434,9 +433,8 @@ else if (command === "query") {
   rmSync(init, { force: true });
   process.exit(run.status ?? 1);
 } else if (command === "browse") {
-  const version = process.env.HARLEQUIN_VERSION ?? fail("data: HARLEQUIN_VERSION is not set - run this through `task data:browse`");
   const init = await views(canReadS3());
-  const run = spawnSync("uvx", ["--with", `duckdb==${duckdbVersion()}`, `harlequin==${version}`, "--init-path", init], { stdio: "inherit" });
+  const run = queryTool("harlequin", ["--init-path", init], true);
   rmSync(init, { force: true });
   process.exit(run.status ?? 1);
 } else fail("data: test | landed | query [sql] | browse | compact");

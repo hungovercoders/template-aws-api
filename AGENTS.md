@@ -41,7 +41,7 @@ BDD and contract driven AWS Lambda API. `specs/` (`contracts/`, `features/`,
   service enters `infra/`. Where a copied skill and this repository disagree,
   the repository wins: the emulator version is pinned (`EMULATOR_VERSION`),
   so never upgrade it except through the pull request that moves the pin.
-  Run the local stack with `EMULATOR_TELEMETRY=off`.
+  Run the local stack with `EMULATOR_TELEMETRY=off`; never change `telemetry.env` unasked.
 - `components.json` declares the template's optional components;
   `task component:list` says which this repository has. Never build a
   removed one by hand, and never remove or restore one unasked: with the

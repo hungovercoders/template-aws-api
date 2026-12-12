@@ -229,7 +229,7 @@ It validates each request against the contract and answers with a documented
 response, so a consumer can build against it while the API is being
 implemented. It is a mock: it holds no data and knows none of the behaviour
 in the feature files - something you create is not there when you list. Prism
-is not a gate; the task fetches the version pinned in `Taskfile.yml`.
+is not a gate; the task installs it from its own lock (`tools/mock`).
 
 ## Rate limits and service levels
 

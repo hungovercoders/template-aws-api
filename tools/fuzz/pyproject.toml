@@ -1,0 +1,11 @@
+# schemathesis generates the fuzz requests of `task contract:fuzz`. A project
+# of its own with a lock (uv.lock), so everything it brings is at a recorded
+# version and hash: the fuzz gate changes what it sends or checks only in a commit.
+[project]
+name = "template-aws-api-fuzz-tools"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = ["schemathesis==4.33.4"]
+
+[tool.uv]
+package = false

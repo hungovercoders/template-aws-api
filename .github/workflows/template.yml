@@ -19,13 +19,15 @@ permissions:
 jobs:
   skeleton:
     name: skeleton delivers the example
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
       - name: Every optional component can be removed and restored
         run: |
           # Remove them all, check what is left is still the skeleton, bring

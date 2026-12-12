@@ -9,6 +9,6 @@
     "@asyncapi/parser": "3.6.6"
   },
   "overrides": {
-    "jsonpath-plus": "^10.3.0"
+    "jsonpath-plus": "10.4.0"
   }
 }
