@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-12
+
+### Features
+
+- every dependency is pinned, and what tools report is written down ([#141](../../pull/141))
+
 ## 2026-12-10
 
 ### Features
