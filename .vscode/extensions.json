@@ -1,0 +1,23 @@
+{
+  // What VS Code offers to install when this repository is opened: one
+  // extension for each kind of file the work is in. A recommendation carries
+  // no version - the Marketplace has no way to pin one from here.
+  "recommendations": [
+    // specs/features: go to a step's definition, see a sentence with none.
+    "CucumberOpen.cucumber-official",
+    // http/*.http: send the requests `task http` sends.
+    "anweber.vscode-httpyac",
+    // specs/contracts: the lint rules of `task spec:lint`, as you type.
+    "stoplight.spectral",
+    // YAML: validation and completion for the contracts.
+    "redhat.vscode-yaml",
+    // infra/: Terraform.
+    "hashicorp.terraform",
+    // Taskfile.yml: run a task from the editor.
+    "task.vscode-task",
+    // mise.toml: the editor uses the pinned tools.
+    "hverlin.mise-vscode",
+    // test/: run and debug the unit tests.
+    "vitest.explorer"
+  ]
+}

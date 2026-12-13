@@ -1,0 +1,13 @@
+{
+  // What the recommended extensions may report about their use, said here for
+  // each one that has a switch a repository can set (`task telemetry:check`).
+  // It is yours to change: true or false.
+  //
+  // Red Hat YAML: usage data to Red Hat. Its default is to ask; false sends none.
+  "redhat.telemetry.enabled": false
+
+  // HashiCorp Terraform has no switch of its own: it follows VS Code's
+  // "telemetry.telemetryLevel", which only your own user settings can set
+  // (VS Code ignores it here). Its default is on.
+  // The other recommended extensions report nothing.
+}
