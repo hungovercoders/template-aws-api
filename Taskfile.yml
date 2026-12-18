@@ -4,6 +4,15 @@ version: '3'
 # that can, on or off. The variables below are what the tools themselves read.
 dotenv: ['telemetry.env']
 
+# An API's own tasks - loading its reference data, say - go in Taskfile.api.yml,
+# which is the API's and not the skeleton's. A task there cannot take the name
+# of one here: task refuses to run either.
+includes:
+  api:
+    taskfile: Taskfile.api.yml
+    optional: true
+    flatten: true
+
 vars:
   # AWS Emulator is pinned so every run, here and in CI, tests against the same
   # emulator. Versions: https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/versions.json

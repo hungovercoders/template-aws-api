@@ -37,6 +37,7 @@ removal alike. Nothing is changed in the code alone.
 <!-- component:data:start -->
 | Change an event that is kept as data, or what is promised of the data | The event first, as above; `task data:generate` carries what was added or changed into `specs/contracts/datacontract.v<N>.yaml`, and names what is no longer published for you to remove - breaking for whoever reads the data: the next major's file, whose data lands beside the old. Owner, classification, retention and freshness change there, with a new version (`docs/data.md`) |
 <!-- component:data:end -->
+| Add a task of the API's own - loading its reference data, say | Write it in `Taskfile.api.yml`, which the Taskfile includes when it is there. It cannot take a skeleton task's name |
 | Use a capability the API removed | `task component:add -- <name>` restores it from the template, with what it needs; then the spec first, as for any change |
 | Change who owns the API | `domain` and `team` in `infra/tags.auto.tfvars.json`; the next deploy re-tags the stack, and `task aws:bootstrap` the deploy role and state bucket. The data contract names its own `team` |
 | Update a dependency | Renovate proposes it; `task ci` decides. When it moves a skill source in `skills.json`, run `task skills:fetch` on its branch and push |

@@ -14,7 +14,7 @@ const LOCK = "skeleton.lock";
 // What an API built on the template does not own. Not listed, because they
 // are yours: specs/, http/, steps/ (but world.ts), src/operations, src/domain,
 // src/store, your tests, .spectral.yaml, README.md, AGENTS.md, CLAUDE.md, package.json,
-// skills.json and the skills it lists.
+// skills.json and the skills it lists, and Taskfile.api.yml - tasks of your own.
 const SKELETON = [
   "Taskfile.yml",
   "components.json",
@@ -60,6 +60,7 @@ const SKELETON = [
   "test/ci-plan.test.ts",
   "test/pins.test.ts",
   "test/telemetry.test.ts",
+  "test/taskfile.test.ts",
   "docs/data.md",
   "infra/",
   // The template's own skills. Skills copied from elsewhere are held by
