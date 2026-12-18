@@ -165,7 +165,7 @@ function main(): void {
       problems.push(...dockerProblems(path, read(path)));
     }
     // This script and its test name the commands they look for.
-    if (/^(Taskfile\.yml|\.githooks\/.+|\.github\/workflows\/.+|(scripts|local|tools\/emulator)\/[^/]+\.(ts|mjs|sh))$/.test(path) && path !== "scripts/pins.ts") problems.push(...commandProblems(path, read(path)));
+    if (/^(Taskfile(\.api)?\.yml|\.githooks\/.+|\.github\/workflows\/.+|(scripts|local|tools\/emulator)\/[^/]+\.(ts|mjs|sh))$/.test(path) && path !== "scripts/pins.ts") problems.push(...commandProblems(path, read(path)));
   }
   if (!files.includes(".npmrc") || !/^\s*save-exact\s*=\s*true\s*$/m.test(read(".npmrc"))) problems.push(".npmrc: save-exact=true is not set - so a dependency is added at the exact version installed");
 
