@@ -12,7 +12,8 @@ function taskIn(api: string | undefined, ...args: string[]) {
   copyFileSync("Taskfile.yml", join(dir, "Taskfile.yml"));
   writeFileSync(join(dir, "telemetry.env"), "");
   if (api !== undefined) writeFileSync(join(dir, "Taskfile.api.yml"), api);
-  return spawnSync("task", args, { cwd: dir, encoding: "utf8" });
+  // Outside the repository there is no tsx for the NODE_OPTIONS the tests run under to import.
+  return spawnSync("task", args, { cwd: dir, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } });
 }
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });

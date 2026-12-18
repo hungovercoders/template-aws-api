@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-13
+
+### Features
+
+- the editor is offered the extensions the work needs, their telemetry said ([#142](../../pull/142))
+
 ## 2026-12-12
 
 ### Features
