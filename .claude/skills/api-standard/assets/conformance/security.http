@@ -1,0 +1,29 @@
+# MUST requirements for an API whose contract secures operations or sets
+# x-rate-limit. Run it only against a stack you own: rate-limit sends
+# requests until the API refuses one.
+
+### No credentials on a secured operation
+# @name no-credentials
+# @description API-SEC-001, API-REQ-002
+# @assert status == 401
+# @assert header.content-type contains application/problem+json
+GET {{baseUrl}}{{securedPath}}
+Accept: application/json
+
+### Credentials that are not valid
+# @name bad-credentials
+# @description API-SEC-001, API-REQ-002
+# @assert status == 401
+# @assert header.content-type contains application/problem+json
+GET {{baseUrl}}{{securedPath}}
+Accept: application/json
+Authorization: Bearer {{badToken}}
+
+### Calls past the declared rate limit are refused
+# @name rate-limit
+# @description API-SEC-003, API-REQ-002
+# @retry 200 0s
+# @assert status == 429
+# @assert header.content-type contains application/problem+json
+GET {{baseUrl}}{{ratePath}}
+Accept: application/json

@@ -53,7 +53,8 @@ BDD and contract driven AWS Lambda API. `specs/` (`contracts/`, `features/`,
   names `_v<N>`); `task spec:compat` holds each to its version. A breaking
   change is a new major beside the old, and the user's decision.
 - Never weaken a gate (Taskfile, cucumber config, the spec and backlog
-  checks, the contract lint rules, CI) to get green.
+  checks, the contract lint rules, CI) to get green, nor add a waiver to
+  `conformance.json` (the API standard, `api-standard` skill) unasked.
 - Contract standards are lower snake_case (`rules/house.yaml`); rules for one
   API go in `.spectral.yaml`.
 - `src/generated/` is generated; never edit or commit it. What is generated

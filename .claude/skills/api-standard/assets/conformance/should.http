@@ -1,0 +1,17 @@
+# SHOULD requirements. A failure here is a gap to fix or to waive with a
+# reason in conformance.json, not a broken API.
+
+### Responses tell browsers not to sniff the content type
+# @name nosniff
+# @description API-SEC-005
+# @assert header.x-content-type-options == nosniff
+GET {{baseUrl}}/{{major}}/conformance-no-such-path
+Accept: application/json
+
+### A preflight from an origin the API does not name is not allowed
+# @name cors-unnamed-origin
+# @description API-SEC-005
+# @assert header.access-control-allow-origin not exists
+OPTIONS {{baseUrl}}{{writePath}}
+Origin: {{unnamedOrigin}}
+Access-Control-Request-Method: POST

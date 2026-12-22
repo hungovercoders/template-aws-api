@@ -1,0 +1,127 @@
+{
+  "$comment": "How this template proves the hungovercoders API standard (the api-standard skill's assets/api.json): every requirement of the groups below maps to the task in task ci that proves it, or to a waiver that says why not. task standard:check holds this file to the standard and to the Taskfile. A waiver that starts 'gap' is work the template still owes.",
+  "standard": "0.1.0",
+  "groups": [
+    "core",
+    "asyncapi",
+    "consume",
+    "publish",
+    "data"
+  ],
+  "requirements": {
+    "API-CON-001": {
+      "task": "spec:check"
+    },
+    "API-CON-002": {
+      "task": "spec:compat"
+    },
+    "API-CON-003": {
+      "task": "spec:lint"
+    },
+    "API-CON-004": {
+      "task": "spec:lint"
+    },
+    "API-CON-005": {
+      "task": "spec:lint"
+    },
+    "API-CON-006": {
+      "task": "spec:lint"
+    },
+    "API-CON-007": {
+      "waiver": "gap, not yet proven: no rule requires an example on every documented response; the house rules check request examples only through write-spec's guidance"
+    },
+    "API-BEH-001": {
+      "task": "spec:check"
+    },
+    "API-BEH-002": {
+      "task": "acceptance"
+    },
+    "API-BEH-003": {
+      "waiver": "gap, not yet proven: no gate stops a step reading the store or importing src/; steps reach the API over HTTP and the admin endpoint by convention (implement-api)"
+    },
+    "API-BEH-004": {
+      "task": "acceptance"
+    },
+    "API-BEH-005": {
+      "task": "steps:check"
+    },
+    "API-REQ-001": {
+      "task": "acceptance"
+    },
+    "API-REQ-002": {
+      "task": "acceptance",
+      "waiver": "platform: API Gateway answers 401 and 429 itself, as application/json with a message, before the function runs; every other 4xx and 5xx is a Problem, which the feature run holds to the contract (acceptance). The house rules here exempt 401 and 429 for the same reason"
+    },
+    "API-REQ-003": {
+      "task": "acceptance"
+    },
+    "API-REQ-004": {
+      "waiver": "gap, not yet proven: the router answers 501 for an operation with no handler (src/lib/router.ts), but no gate exercises it"
+    },
+    "API-SEC-001": {
+      "task": "acceptance"
+    },
+    "API-SEC-002": {
+      "waiver": "the template has no objects that belong to a caller; an API that adds them proves it with a scenario its write-spec writes"
+    },
+    "API-SEC-003": {
+      "task": [
+        "spec:check",
+        "acceptance",
+        "infra:validate"
+      ]
+    },
+    "API-SEC-004": {
+      "waiver": "gap, not yet proven: no gate forces an error and reads its body; the black-box suite's unknown-route and malformed-body requests will, once it runs in task ci"
+    },
+    "API-SEC-005": {
+      "waiver": "gap, not yet proven: the router sets no X-Content-Type-Options header and no gate checks CORS"
+    },
+    "API-OPS-001": {
+      "task": "slo:check"
+    },
+    "API-OPS-002": {
+      "waiver": "upheld by the write-nfrs skill, which traces each requirement to its home; no single gate can prove a requirement is written only once"
+    },
+    "API-OPS-003": {
+      "task": "test:unit"
+    },
+    "API-OPS-004": {
+      "task": "tags:check"
+    },
+    "API-OPS-005": {
+      "task": "http:check"
+    },
+    "API-OPS-006": {
+      "task": "ci"
+    },
+    "API-EVT-001": {
+      "task": [
+        "asyncapi:lint",
+        "asyncapi:compat"
+      ]
+    },
+    "API-EVT-002": {
+      "task": "asyncapi:examples:check"
+    },
+    "API-EVT-003": {
+      "task": [
+        "test:unit",
+        "acceptance"
+      ]
+    },
+    "API-EVT-004": {
+      "task": [
+        "test:unit",
+        "acceptance"
+      ]
+    },
+    "API-EVT-005": {
+      "task": [
+        "data:lint",
+        "data:compat",
+        "data:check"
+      ]
+    }
+  }
+}

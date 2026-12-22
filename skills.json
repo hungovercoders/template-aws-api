@@ -5,6 +5,11 @@
       "repository": "https://github.com/aws/agent-toolkit-for-aws",
       "branch": "main",
       "commit": "947a491774eed33d2a117bbecea50debc6ac1a20"
+    },
+    "hungovercoders": {
+      "repository": "https://github.com/hungovercoders/agent-standards",
+      "branch": "main",
+      "commit": "b72d2eb032fe1d80292587e3ce071393d87bf2fe"
     }
   },
   "skills": [
@@ -58,6 +63,15 @@
       "path": "skills/core-skills/aws-iam",
       "fetched": "947a491774eed33d2a117bbecea50debc6ac1a20",
       "sha256": "1dcca0bcce2e95a6f5bc91ed93573626be5db8b7d09f6611a1ce76a87c4ab70a"
+    },
+    {
+      "name": "api-standard",
+      "owner": "template",
+      "for": "The hungovercoders API standard: what every API must do on any platform, and conformance.json, which maps each requirement to the gate in task ci that proves it",
+      "source": "hungovercoders",
+      "path": "skills/api-standard",
+      "fetched": "b72d2eb032fe1d80292587e3ce071393d87bf2fe",
+      "sha256": "e5e2f8dad6b7fc2be123593788077dcead95e72a052286a48341eaae6246db1e"
     }
   ],
   "offered": [
