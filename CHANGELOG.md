@@ -115,9 +115,54 @@ Every change merged into the template's default branch, newest first. Written by
 
 ## 2026-11-14
 
+### Features
+
+- the skills and contributing guide cover the API's whole life (#23)
+- once there is a spec, the README describes the API, not the template (#22)
+- lock the skeleton, test it on main, and report the contract version (#13, #14, #15)
+- write-spec skill, and a gate that versions contract changes (#11, #12)
+- generate the route table and scaffold operations and steps from the specs
+- explore the API by hand with .http files and httpYac (#9)
+- standard alerting in the skeleton (#8)
+- authentication in the skeleton, driven by the contract's security (#2)
+- structured logging, CORS, Renovate, licence and current Actions
+- task mock serves the contract with Prism in the spec phase
+- two generic indexes on the template's table
+- pin AWS Emulator and add opt-in deployment to your AWS account
+- test the shipped bundle on infra applied to AWS Emulator
+- lint the contract with Spectral to lower snake_case house rules
+- BDD and contract driven Lambda API template
+
+### Fixes
+
+- the compatibility gate sees changed behaviour, not only a changed contract (#24)
+- close the gaps the second skill run found
+- install oasdiff from its GitHub releases
+- commit the generated .http requests and check they match the contract
+- let the shell expand the .http file glob for task http
+- show the Terraform apply against AWS Emulator in the task output
+
 ### Documentation
 
 - implement-api covers what a fresh run found when catching up with a changed spec (#24)
+- the example branches keep their own README when main's changes
+- AGENTS.md holds the agent instructions; CLAUDE.md imports it (#21)
+- conventional files where a convention exists (#21)
+- a short README, five guides, an alarm runbook, and a gate that keeps them small (#17-#20)
+- the generate-first principle in the README
+- generate before you write, as a principle
+- close the gaps a fresh run of the implement-api skill found (#1)
+- how to merge starter contract changes into the example branches
+- example error bodies in the starter contract, for a realistic mock
+- record how the template and example branches relate
+- describe the acceptance stack and how close it is to production
+- state the branch's CI status at the top of the README
+- bring your own business logic
+
+### Chores
+
+- ignore agent worktrees
+- ruleset protecting the template and example branches
 
 ### Other
 
@@ -133,3 +178,4 @@ Every change merged into the template's default branch, newest first. Written by
 - stack: features and fuzz run through AWS Emulator's API Gateway and Lambda; the stand-in is gone (#26)
 - hooks: a pre-push hook that runs the fast gates (#27)
 - gate: every response the contract documents is returned to a scenario (#25)
+- Initial commit
