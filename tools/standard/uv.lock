@@ -1,0 +1,8 @@
+version = 1
+revision = 3
+requires-python = "==3.13.*"
+
+[[package]]
+name = "template-aws-api-standard-tools"
+version = "0"
+source = { virtual = "." }
