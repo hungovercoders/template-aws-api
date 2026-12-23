@@ -12,7 +12,6 @@ updates:
     directories:
       - "/"
       - "/tools/emulator"
-      - "/tools/mock"
       # component:asyncapi:start
       - "/tools/asyncapi"
       # component:asyncapi:end

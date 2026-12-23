@@ -94,9 +94,28 @@ everything: `task destroy NAME=my-api`, then
 Keep `infra/bootstrap/terraform.tfstate` somewhere safe - it is how the bucket
 and role are changed or removed later, and it is not committed.
 
-The deploy job deploys; it does not yet run the features against the deployed
-API. They reset data through the local harness, which a real stack does not
-have.
+Once it has deployed, the job smoke-tests what it deployed (`task smoke
+ENV=aws`; `task smoke` does the same to the local stack), and fails if it
+does not pass:
+
+- Every GET in `http/contract.http` is sent and its response held to the
+  contract. Nothing is written. A secured one is sent as `SMOKE_TOKEN` and,
+  with none, expects the 401 the contract documents.
+- `smoke/smoke.http`, if you write one, is then run in order with
+  [apic](https://apic.sh/): your own requests and `# @assert`s, sent as the
+  caller whose token is the repository secret `SMOKE_TOKEN`. It is the only
+  part that may write, so have it remove what it adds.
+<!-- component:publish:start -->
+- While that runs, [evic](https://evic.sh/) listens on the stack's bus. The
+  flow can ask it what was published, at `{{evic_url}}`, and the job fails
+  if any event it heard breaks the AsyncAPI contract. evic makes a rule and
+  a queue named `evic-*` for the run and removes them; the bootstrap gives
+  the deploy role that and no more, so apply the bootstrap again on a stack
+  made before this.
+<!-- component:publish:end -->
+
+It does not run the features: they reset data through the local harness,
+which a real stack does not have.
 
 ## Authentication
 

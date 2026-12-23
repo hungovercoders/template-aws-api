@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-18
+
+### Features
+
+- an API's own tasks go in Taskfile.api.yml ([#143](../../pull/143))
+
 ## 2026-12-13
 
 ### Features

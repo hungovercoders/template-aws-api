@@ -56,7 +56,7 @@ for (const [path, item] of Object.entries(contract.paths ?? {})) {
 
 const header = [
   "# Generated from specs/contracts/openapi.v<N>.yaml by `task http:generate` - do not edit; commit it when the contract changes.",
-  "# Send with `task http`, or open in an editor with an HTTP client (httpYac, JetBrains).",
+  "# Send with `task http`, or open in an editor with an HTTP client (apic, JetBrains).",
   "# Environments (mock, local, aws) are in http/http-client.env.json.",
   "",
   ...[...variables].map(([name, value]) => `@${name} = ${String(value)}`),

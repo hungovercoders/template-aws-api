@@ -1,16 +1,19 @@
 // The events the API publishes, from the command line.
-//   node local/events.ts tail [type]     - follow the events as they are published; all of them, or one type
+//   node local/events.ts tail [type]     - follow the events on the bus as they are published, each held to the
+//                                          contract; all of them, or one type; --json for evic's own lines
 //   node local/events.ts outbox          - the events written but not yet on the bus
 //   node local/events.ts unpublished     - the events that could not be published, and why
 //   node local/events.ts retry           - publish those again, and take each off the list once it is on the bus;
 //                                          also what has waited in the outbox longer than the forwarder would leave it
 // ENV=local (the default) is the stack `task dev` keeps up; ENV=aws is the
 // deployed stack, with your AWS credentials.
-import { CloudWatchLogsClient, FilterLogEventsCommand } from "@aws-sdk/client-cloudwatch-logs";
 import { EventBridgeClient, PutEventsCommand } from "@aws-sdk/client-eventbridge";
 import { DeleteMessageCommand, GetQueueAttributesCommand, ReceiveMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { busEntry } from "../src/lib/outbox.ts";
 import { stackOutputs } from "./outputs.ts";
 
@@ -18,13 +21,18 @@ const fail = (message: string): never => {
   console.error(message);
   process.exit(1);
 };
-const { table_name: table, event_bus_name: busName, event_log_group: logGroup, unpublished_queue_url: unpublished } = stackOutputs("events");
+const { table_name: table, event_bus_name: busName, unpublished_queue_url: unpublished } = stackOutputs("events");
 if (!table || !busName || !unpublished) fail("events: the stack publishes no events");
 // Through the configured endpoint, not the host in the queue's URL: AWS Emulator gives its queues URLs that name AWS itself.
 const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
 
 type Event = { id?: string; type?: string; source?: string; time?: string; subject?: string; data?: unknown };
 const show = (event: Event) => console.log(`${event.time ?? ""}  ${event.type ?? "(no type)"}${event.subject ? `  ${event.subject}` : ""}\n${JSON.stringify(event.data ?? event, null, 2)}\n`);
+
+/** Where evic reads the AsyncAPI contract, as it is written. */
+const CONTRACTS = "specs/contracts";
+/** What a run of evic is given, beside the contract. */
+const EVIC = ".local/evic";
 
 const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const bus = new EventBridgeClient({});
@@ -53,28 +61,28 @@ async function put(event: Event): Promise<string | undefined> {
 
 const [command, wanted] = process.argv.slice(2);
 if (command === "tail") {
-  if (!logGroup) fail("events: the stack keeps no log of its events (event_log_days is 0), so there is nothing to follow");
-  const logs = new CloudWatchLogsClient({});
-  const shown = new Set<string>();
-  console.log(`following ${wanted ?? "every event"} on ${busName} - Ctrl-C to stop\n`);
-  // From a minute ago, then whatever is new, every second.
-  for (let since = Date.now() - 60_000; ; ) {
-    let next: string | undefined;
-    // A page's token is only good for the request it came from, so one sweep reads from one time.
-    const from = since;
-    do {
-      const page = await logs.send(new FilterLogEventsCommand({ logGroupName: logGroup, startTime: from, nextToken: next }));
-      for (const line of page.events ?? []) {
-        if (shown.has(line.eventId ?? "")) continue;
-        shown.add(line.eventId ?? "");
-        since = Math.max(since, line.timestamp ?? since);
-        const event = (JSON.parse(line.message ?? "{}") as { detail?: Event }).detail ?? {};
-        if (!wanted || event.type === wanted) show(event);
-      }
-      next = page.nextToken;
-    } while (next);
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  // evic listens on the bus itself, through a rule and a queue of its own that it removes when it stops.
+  const json = process.argv.includes("--json");
+  const type = process.argv.slice(3).find((argument) => !argument.startsWith("--"));
+  const options = [busName!];
+  if (existsSync(CONTRACTS) && readdirSync(CONTRACTS).some((name) => name.startsWith("asyncapi."))) options.push("--contracts", CONTRACTS);
+  if (type) {
+    mkdirSync(EVIC, { recursive: true });
+    writeFileSync(`${EVIC}/pattern.json`, JSON.stringify({ "detail-type": [type] }));
+    options.push("--pattern", `${EVIC}/pattern.json`);
   }
+  const evic = spawn("evic", ["tail", ...options], { stdio: ["ignore", json ? "inherit" : "pipe", "inherit"] });
+  evic.on("error", (error) => fail(`events: could not run evic (${error.message}) - it is a tool of mise.toml: mise install`));
+  // Ctrl-C reaches evic too; wait for it to take down what it made.
+  process.on("SIGINT", () => {});
+  if (evic.stdout) {
+    for await (const line of createInterface({ input: evic.stdout })) {
+      const heard = JSON.parse(line) as Event & { valid: boolean | null; errors: { path: string; message: string }[] };
+      const verdict = heard.valid === null ? "no contract for this type" : heard.valid ? "keeps the contract" : `BREAKS the contract - ${heard.errors.map((error) => `${error.path}: ${error.message}`).join("; ")}`;
+      console.log(`${heard.time ?? ""}  ${heard.type ?? "(no type)"}  ${verdict}\n${JSON.stringify(heard.data, null, 2)}\n`);
+    }
+  }
+  process.exitCode = await new Promise<number>((resolve) => evic.on("close", (code) => resolve(code ?? 1)));
 } else if (command === "outbox") {
   const waiting = await written();
   console.log(`${waiting.length} events written and not yet on the bus${waiting.length > 0 ? ":" : " - the forwarder is up to date"}\n`);

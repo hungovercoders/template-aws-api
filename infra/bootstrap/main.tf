@@ -394,6 +394,27 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["arn:${local.partition}:sqs:${var.region}:${local.account}:${var.name}-unpublished"]
   }
 
+  # The smoke test the deploy job runs (`task smoke`) has evic listen on the
+  # bus: a rule and a queue of its own, named evic-*, made for the run and
+  # removed after it, and one event to prove the rule is live.
+  statement {
+    sid       = "SmokeRule"
+    actions   = ["events:PutRule", "events:PutTargets", "events:RemoveTargets", "events:DeleteRule"]
+    resources = [for bus in concat([var.name], var.event_buses) : "arn:${local.partition}:events:${var.region}:${local.account}:rule/${bus}/evic-*"]
+  }
+
+  statement {
+    sid       = "SmokeProbe"
+    actions   = ["events:PutEvents"]
+    resources = [for bus in concat([var.name], var.event_buses) : "arn:${local.partition}:events:${var.region}:${local.account}:event-bus/${bus}"]
+  }
+
+  statement {
+    sid       = "SmokeQueue"
+    actions   = ["sqs:CreateQueue", "sqs:GetQueueAttributes", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:DeleteQueue"]
+    resources = ["arn:${local.partition}:sqs:${var.region}:${local.account}:evic-*"]
+  }
+
   statement {
     sid       = "Forwarder"
     actions   = ["lambda:*"]

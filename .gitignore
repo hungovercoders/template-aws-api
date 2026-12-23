@@ -16,3 +16,4 @@ infra/backend_override.tf
 *.tfplan
 .claude/worktrees/
 tools/*/.venv/
+http/.apic/
