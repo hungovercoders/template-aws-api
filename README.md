@@ -88,6 +88,7 @@ throws the stack away; the next `task dev` starts clean.
 task http          # pick a request from http/contract.http and send it, held to the contract
 task resources     # list what the stack is made of - ENV=aws for the deployed one
 task events:tail   # follow the events the API publishes, on the bus
+task smoke         # smoke-test the stack: its reads held to the contract, then smoke/smoke.http
 task data:query    # query the events kept in S3, with SQL
 ```
 

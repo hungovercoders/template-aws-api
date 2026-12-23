@@ -1,0 +1,53 @@
+# The smoke test's own flow (`task smoke`): what is safe to do to a running
+# catalogue, the deployed one included, in order. It adds a beer no one will
+# mistake for a real one, sees the event that says so, and takes it away again.
+# base_url and token are the stack's; evic_url is where evic answers for what
+# it heard on the bus (https://evic.sh/http-api/).
+
+### Add a beer
+# @name smoke_add_beer
+# @assert status == 201
+# @capture smoke_beer_id = body.$.id
+POST {{base_url}}/v0/beers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Smoke test {{$timestamp}}",
+  "style": "ipa",
+  "abv": 0.5
+}
+
+### The catalogue says it was added
+# @name smoke_beer_created
+# @retry 40 250ms
+# @assert status == 200
+# @assert body.$.count == 1
+# @assert body.$.events[0].valid == true
+POST {{evic_url}}/v1/events/search
+Content-Type: application/json
+
+{
+  "type": "com.hungovercoders.beer_catalogue.beer.created.v1",
+  "where": ["data.beer_id:{{smoke_beer_id}}"]
+}
+
+### Retire it again
+# @name smoke_retire_beer
+# @assert status == 204
+DELETE {{base_url}}/v0/beers/{{smoke_beer_id}}
+Authorization: Bearer {{token}}
+
+### The catalogue says it was retired
+# @name smoke_beer_retired
+# @retry 40 250ms
+# @assert status == 200
+# @assert body.$.count == 1
+# @assert body.$.events[0].valid == true
+POST {{evic_url}}/v1/events/search
+Content-Type: application/json
+
+{
+  "type": "com.hungovercoders.beer_catalogue.beer.retired.v1",
+  "where": ["data.beer_id:{{smoke_beer_id}}"]
+}

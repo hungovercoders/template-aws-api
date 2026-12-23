@@ -501,6 +501,14 @@ tasks:
     cmds:
       - node local/http.ts {{.CLI_ARGS}}
 
+  smoke:
+    desc: Smoke-test a running stack - every GET of http/contract.http is sent and held to the contract, then smoke/smoke.http, the API's own flow, is run while evic listens on the bus for an event that breaks the contract (ENV=local|aws, default local; the deploy job runs it on what it deployed)
+    env:
+      NODE_OPTIONS: ''
+    cmds:
+      # Nothing is installed for it: the deploy job runs no dependency while it holds AWS credentials.
+      - node --experimental-strip-types --no-warnings local/smoke.ts
+
   spec:compat:
     desc: Gate - changes to the contract since the last published one are listed, and info.version is bumped to match (breaking needs a major)
     deps: [install]
@@ -823,3 +831,6 @@ tasks:
           case "$kept" in arn:*) export TF_VAR_permissions_boundary="$kept" ;; *) unset TF_VAR_permissions_boundary ;; esac
         fi
         terraform -chdir=infra {{.ACTION}} -input=false -var name={{.NAME}} ${AWS_REGION:+-var region=$AWS_REGION} {{.CLI_ARGS}}
+        # What was deployed, for `ENV=aws task smoke` to find it; gone with the stack.
+        mkdir -p .local && rm -f .local/deployed.json
+        if [ "{{.ACTION}}" = apply ]; then terraform -chdir=infra output -json > .local/deployed.json; fi
