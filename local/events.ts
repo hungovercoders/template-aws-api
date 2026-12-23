@@ -12,7 +12,7 @@ import { DeleteMessageCommand, GetQueueAttributesCommand, ReceiveMessageCommand,
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { busEntry } from "../src/lib/outbox.ts";
 import { stackOutputs } from "./outputs.ts";
@@ -29,34 +29,10 @@ const sqs = new SQSClient({ useQueueUrlAsEndpoint: false });
 type Event = { id?: string; type?: string; source?: string; time?: string; subject?: string; data?: unknown };
 const show = (event: Event) => console.log(`${event.time ?? ""}  ${event.type ?? "(no type)"}${event.subject ? `  ${event.subject}` : ""}\n${JSON.stringify(event.data ?? event, null, 2)}\n`);
 
+/** Where evic reads the AsyncAPI contract, as it is written. */
+const CONTRACTS = "specs/contracts";
+/** What a run of evic is given, beside the contract. */
 const EVIC = ".local/evic";
-type Schema = { allOf?: Schema[]; properties?: Record<string, Schema & { const?: string }> };
-/** Every schema an allOf brings together, itself included. */
-const parts = (schema: Schema): Schema[] => [schema, ...(schema.allOf ?? []).flatMap(parts)];
-/**
- * The contract as evic reads one: a message named after each event's type,
- * whose payload is the schema of the event's data. The AsyncAPI contract
- * names a message after what happened and describes the whole CloudEvent.
- * Returns the directory it is in; undefined without a contract.
- */
-function evicContracts(): string | undefined {
-  const RESOLVED = "src/generated/asyncapi.json";
-  if (!existsSync(RESOLVED)) return undefined;
-  const contract = JSON.parse(readFileSync(RESOLVED, "utf8")) as { asyncapi: string; info: unknown; operations?: Record<string, { action: string; channel?: { messages?: Record<string, { payload?: Schema }> } }> };
-  const messages: Record<string, { name: string; payload: Schema }> = {};
-  for (const operation of Object.values(contract.operations ?? {})) {
-    if (operation.action !== "send") continue;
-    for (const message of Object.values(operation.channel?.messages ?? {})) {
-      const properties = parts(message.payload ?? {}).map((part) => part.properties ?? {});
-      const type = properties.map((each) => each.type?.const).find(Boolean);
-      const data = properties.map((each) => each.data).find(Boolean);
-      if (type && data) messages[type] = { name: type, payload: data };
-    }
-  }
-  mkdirSync(EVIC, { recursive: true });
-  writeFileSync(`${EVIC}/asyncapi.json`, JSON.stringify({ asyncapi: contract.asyncapi, info: contract.info, components: { messages } }));
-  return EVIC;
-}
 
 const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const bus = new EventBridgeClient({});
@@ -89,8 +65,7 @@ if (command === "tail") {
   const json = process.argv.includes("--json");
   const type = process.argv.slice(3).find((argument) => !argument.startsWith("--"));
   const options = [busName!];
-  const contracts = evicContracts();
-  if (contracts) options.push("--contracts", contracts);
+  if (existsSync(CONTRACTS) && readdirSync(CONTRACTS).some((name) => name.startsWith("asyncapi."))) options.push("--contracts", CONTRACTS);
   if (type) {
     mkdirSync(EVIC, { recursive: true });
     writeFileSync(`${EVIC}/pattern.json`, JSON.stringify({ "detail-type": [type] }));

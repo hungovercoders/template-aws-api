@@ -257,7 +257,7 @@ tasks:
 
   events:tail:
     desc: Follow the events the API publishes, on the bus as they are published, each held to the contract - all of them, or one type (task events:tail -- <type>); -- --json for one JSON line an event (ENV=local|aws, default local)
-    deps: [generate]
+    deps: [install]
     cmds:
       - node local/events.ts tail {{.CLI_ARGS}}
 
@@ -463,7 +463,7 @@ tasks:
     desc: Spec phase - serve a mock of every major's contract on http://127.0.0.1:4010 before anything is implemented (a request's "Prefer - code=404" header asks for another documented response)
     deps: [generate]
     cmds:
-      # apic serves the mock: the contract read back, its examples as the answers.
+      # apic serves the mock: the contract's examples as the answers, each request held to it.
       - apic mock src/generated/openapi.json --port {{.MOCK_PORT}} {{.CLI_ARGS}}
 
   http:generate:

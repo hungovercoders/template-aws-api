@@ -224,11 +224,11 @@ curl -X POST http://127.0.0.1:4010/v0/things -H 'content-type: application/json'
 curl http://127.0.0.1:4010/v0/things/123 -H 'Prefer: code=404'   # ask for a documented response
 ```
 
-It answers each request with a documented response - the first success, or
-the one a `Prefer` header asks for - so a consumer can build against it
-while the API is being implemented. It is a mock: it checks no request,
-holds no data and knows none of the behaviour in the feature files -
-something you create is not there when you list. It is not a gate.
+It validates each request against the contract and answers with a documented
+response, so a consumer can build against it while the API is being
+implemented. It is a mock: it holds no data and knows none of the behaviour
+in the feature files - something you create is not there when you list. It
+is not a gate.
 
 ## Rate limits and service levels
 
