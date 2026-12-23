@@ -256,7 +256,7 @@ tasks:
       - node scripts/publish.ts check
 
   events:tail:
-    desc: Follow the events the API publishes, as they are published - all of them, or one type (task events:tail -- <type>) (ENV=local|aws, default local)
+    desc: Follow the events the API publishes, on the bus as they are published, each held to the contract - all of them, or one type (task events:tail -- <type>); -- --json for one JSON line an event (ENV=local|aws, default local)
     deps: [install]
     cmds:
       - node local/events.ts tail {{.CLI_ARGS}}
@@ -465,15 +465,11 @@ tasks:
         npx spectral lint "$@" --ruleset .spectral.yaml --fail-severity warn
 
   mock:
-    desc: Spec phase - serve a mock of every major's contract on http://127.0.0.1:4010 before anything is implemented (-- --dynamic for generated data)
+    desc: Spec phase - serve a mock of every major's contract on http://127.0.0.1:4010 before anything is implemented (a request's "Prefer - code=404" header asks for another documented response)
     deps: [generate]
-    env:
-      NODE_OPTIONS: ''
     cmds:
-      # Prism serves the mock. Only this task uses it, so it is a package of its
-      # own (tools/mock), installed from its lock the first time it is needed.
-      - test -x tools/mock/node_modules/.bin/prism || npm ci --prefix tools/mock
-      - tools/mock/node_modules/.bin/prism mock src/generated/openapi.json --port {{.MOCK_PORT}} {{.CLI_ARGS}}
+      # apic serves the mock: the contract's examples as the answers, each request held to it.
+      - apic mock src/generated/openapi.json --port {{.MOCK_PORT}} {{.CLI_ARGS}}
 
   http:generate:
     desc: Write http/contract.http - a ready-to-send request for every operation in the contract
@@ -505,20 +501,18 @@ tasks:
       - node scripts/readme.ts check
 
   http:
-    desc: Explore the API by hand - pick a request from http/*.http and send it (ENV=mock|local|aws, default local; -- --all sends every one)
+    desc: Explore the API by hand - send a request from http/*.http by name (task http -- create_thing), every one (-- --all), or with none named pick one on apic's screen; each response is held to the contract (ENV=mock|local|aws, default local)
     deps: [http:generate]
+    cmds:
+      - node local/http.ts {{.CLI_ARGS}}
+
+  smoke:
+    desc: Smoke-test a running stack - every GET of http/contract.http is sent and held to the contract, then smoke/smoke.http, the API's own flow, is run while evic listens on the bus for an event that breaks the contract (ENV=local|aws, default local; the deploy job runs it on what it deployed)
     env:
       NODE_OPTIONS: ''
     cmds:
-      - |
-        set -e
-        env="{{.ENV | default "local"}}"
-        if [ "$env" != "local" ]; then exec npx httpyac send http/*.http --env "$env" {{.CLI_ARGS}}; fi
-        # The local stack's URL and a token come from the running `task dev`.
-        test -f .local/stack.json || { echo "The local stack is not running. Start it in another terminal with: task dev"; exit 1; }
-        read_stack() { node -p "JSON.parse(require('fs').readFileSync('.local/stack.json','utf8')).$1"; }
-        NODE_EXTRA_CA_CERTS="$(read_stack ca)" npx httpyac send http/*.http --env local \
-          --var "base_url=$(read_stack base_url)" --var "token=$(read_stack token)" {{.CLI_ARGS}}
+      # Nothing is installed for it: the deploy job runs no dependency while it holds AWS credentials.
+      - node --experimental-strip-types --no-warnings local/smoke.ts
 
   spec:compat:
     desc: Gate - changes to the contract since the last published one are listed, and info.version is bumped to match (breaking needs a major)
@@ -843,3 +837,6 @@ tasks:
           case "$kept" in arn:*) export TF_VAR_permissions_boundary="$kept" ;; *) unset TF_VAR_permissions_boundary ;; esac
         fi
         terraform -chdir=infra {{.ACTION}} -input=false -var name={{.NAME}} ${AWS_REGION:+-var region=$AWS_REGION} {{.CLI_ARGS}}
+        # What was deployed, for `ENV=aws task smoke` to find it; gone with the stack.
+        mkdir -p .local && rm -f .local/deployed.json
+        if [ "{{.ACTION}}" = apply ]; then terraform -chdir=infra output -json > .local/deployed.json; fi

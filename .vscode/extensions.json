@@ -6,7 +6,7 @@
     // specs/features: go to a step's definition, see a sentence with none.
     "CucumberOpen.cucumber-official",
     // http/*.http: send the requests `task http` sends.
-    "anweber.vscode-httpyac",
+    "hungovercoders.apic",
     // specs/contracts: the lint rules of `task spec:lint`, as you type.
     "stoplight.spectral",
     // YAML: validation and completion for the contracts.

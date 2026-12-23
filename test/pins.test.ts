@@ -50,7 +50,7 @@ describe("pins:check", () => {
       "- pip install thing",
       "- npm install",
       "- npm install --package-lock-only",
-      "- npm ci --prefix tools/mock",
+      "- npm ci --prefix tools/emulator",
       "- uv run --project tools/fuzz schemathesis",
       "- uv run --project tools/fuzz --locked schemathesis",
       'spawnSync("uv", ["run", "--project", "tools/data", "datacontract"])',

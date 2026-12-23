@@ -95,27 +95,27 @@ code runs, so the 400 responses are the contract's, not hand-written checks.
 ## Exploring the API by hand
 
 For poking at the API - as opposed to testing it - the template uses plain
-`.http` files and [httpYac](https://httpyac.github.io) to send them. A
-`.http` file is just the request as text, so it diffs, reviews and lives in
-the repository like any other source, and the same file works from the
-command line, in VS Code (the httpYac extension) and in JetBrains IDEs (the
-built-in HTTP client).
+`.http` files and [apic](https://apic.sh/) to send them. A `.http` file is
+the request as text, so it diffs and reviews like any other source, and works
+from the command line, in VS Code (the apic extension) and in JetBrains IDEs.
+apic holds each response to the contract - status, content type and body.
 
 You do not have to write any to start: `http/contract.http` is generated from
 the contract, with one ready-to-send request per operation, filled in from
 the contract's examples.
 
 ```sh
-task http                      # pick a request and send it to the local stack (run `task dev` first)
+task http                      # pick a request on apic's screen and send it to the local stack (run `task dev` first)
 ENV=mock task http             # ...to the mock instead (run `task mock` first) - works in the spec phase
 ENV=aws task http              # ...to a deployed stack
-task http -- --name create_thing     # one request, by operationId
+task http -- create_thing_v0         # one request, by operationId; several run in order
 task http -- --all                   # every request in turn
+task http -- --all --json            # the same, as JSON for a script or an agent; exit 1 when a response breaks the contract
 ```
 
 | Environment | Sends to | Caller |
 | --- | --- | --- |
-| `mock` | Prism, `http://127.0.0.1:4010` | any token |
+| `mock` | `task mock`, `http://127.0.0.1:4010` | any token |
 | `local` | the running `task dev`: its URL on AWS Emulator, from `.local/stack.json` | a token `task dev` minted, as the caller `explorer` |
 | `aws` | your deployed API | a real token |
 

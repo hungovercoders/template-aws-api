@@ -212,13 +212,12 @@ wants the CloudEvent alone gives its rule's target `input_path = "$.detail"`.
 ## Try the contract before it is built
 
 In the spec phase there is nothing to run yet, but a contract is easier to
-judge by calling it than by reading it. `task mock` starts
-[Prism](https://github.com/stoplightio/prism), which serves
+judge by calling it than by reading it. `task mock` has
+[apic](https://apic.sh/) serve
 `specs/contracts/openapi.v<N>.yaml` as a mock API:
 
 ```sh
 task mock                       # http://127.0.0.1:4010 (MOCK_PORT), answers from the contract's examples
-task mock -- --dynamic          # generate varied data from the schemas instead
 
 curl http://127.0.0.1:4010/v0/things
 curl -X POST http://127.0.0.1:4010/v0/things -H 'content-type: application/json' -d '{}'
@@ -228,8 +227,8 @@ curl http://127.0.0.1:4010/v0/things/123 -H 'Prefer: code=404'   # ask for a doc
 It validates each request against the contract and answers with a documented
 response, so a consumer can build against it while the API is being
 implemented. It is a mock: it holds no data and knows none of the behaviour
-in the feature files - something you create is not there when you list. Prism
-is not a gate; the task installs it from its own lock (`tools/mock`).
+in the feature files - something you create is not there when you list. It
+is not a gate.
 
 ## Rate limits and service levels
 

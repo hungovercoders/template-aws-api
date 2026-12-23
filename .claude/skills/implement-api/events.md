@@ -62,7 +62,8 @@ type in `published()`.
 ## On the local stack
 
 An event reaches the bus within a second or two of the write. `task
-events:tail` follows what is published, `task outbox:list` shows what is
+events:tail` follows what is published and says whether each keeps the
+contract (`-- --json` for a line an event), `task outbox:list` shows what is
 waiting, `task events:unpublished` what could not be published and why, and
 `task events:retry` publishes those again. They work against `task dev`, and
 against AWS with `ENV=aws`.

@@ -21,7 +21,7 @@ variable "event_archive_days" {
 }
 
 variable "event_log_days" {
-  description = "Days every published event is kept in a log group, to follow them with `task events:tail`. 0: no log."
+  description = "Days every published event is kept in a log group, where the scenarios read what was published. 0: no log."
   type        = number
   default     = 1
 }
@@ -97,8 +97,8 @@ resource "aws_cloudwatch_event_archive" "events" {
 }
 
 # --- A log of every event -----------------------------------------------------
-# What `task events:tail` follows, and what the scenarios read to see what was
-# published. Short-lived: it is for looking, not for keeping.
+# What the scenarios read to see what was published (`task events:tail`
+# listens on the bus itself). Short-lived: it is for looking, not for keeping.
 
 resource "aws_cloudwatch_log_group" "events" {
   count = var.event_log_days > 0 ? 1 : 0

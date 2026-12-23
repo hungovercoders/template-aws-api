@@ -64,7 +64,7 @@ export function skeletonFiles(root = "."): Set<string> {
 // What an API owns at each phase, and so all an overlay may hold (AGENTS.md: the business logic the specs describe).
 const OWNS: Record<Phase, RegExp> = {
   spec: /^(specs\/.+|README\.md|\.stage|\.spectral\.yaml|http\/contract\.http|messages\/.+|infra\/(tags|budget)\.auto\.tfvars\.json)$/,
-  implementation: /^(README\.md|\.stage|src\/(operations|domain|store|consumers)\/.+|steps\/.+|test\/.+)$/,
+  implementation: /^(README\.md|\.stage|src\/(operations|domain|store|consumers)\/.+|steps\/.+|test\/.+|smoke\/.+)$/,
 };
 
 /** What is wrong with a phase's overlay, given its files and the skeleton's. */
