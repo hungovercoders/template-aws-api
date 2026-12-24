@@ -81,3 +81,32 @@ test("the gate fails a weakened or missing ruleset and passes the house rules th
   writeFileSync(join(dir, "own.yaml"), `extends: ["${resolve(HOUSE)}"]\nrules:\n  oas3-api-servers: error\n`);
   expect(run("own.yaml").status).toBe(0);
 });
+
+// The router validates path, query and body, and gives an operation those. A header or
+// cookie parameter in the contract would be a promise that nothing keeps.
+test("the house rules refuse a parameter that is not in the path or the query", async () => {
+  const { parse, stringify } = await import("yaml");
+  const { readFileSync, mkdirSync } = await import("node:fs");
+  const lint = (name: string, ...parameters: object[]) => {
+    const dir = mkdtempSync(join(tmpdir(), `rulesets-${name}-`));
+    mkdirSync(join(dir, "specs", "contracts"), { recursive: true });
+    const contract = parse(readFileSync("specs/contracts/openapi.v0.yaml", "utf8"));
+    const responses = { "200": { description: "The things." }, "400": { $ref: "#/components/responses/BadRequest" }, "404": { $ref: "#/components/responses/NotFound" } };
+    const get = { operationId: "list_things_v0", summary: "List the things", tags: ["things"], parameters, responses };
+    contract.tags = [{ name: "things", description: "Things." }];
+    contract.paths = { "/v0/things": { get } };
+    writeFileSync(join(dir, "specs", "contracts", "openapi.v0.yaml"), stringify(contract));
+    const result = spawnSync(resolve("node_modules/.bin/spectral"), ["lint", "specs/contracts/openapi.v0.yaml", "--ruleset", resolve(HOUSE), "--fail-severity", "warn"], { cwd: dir, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  const query = { name: "styles", in: "query", description: "The styles to list.", schema: { type: "array", items: { type: "string" } } };
+  const clean = lint("clean", query);
+  expect(clean.output).not.toContain("house-");
+  expect(clean.status).toBe(0);
+  for (const where of ["header", "cookie"]) {
+    const refused = lint(where, query, { name: "if_match", in: where, description: "The version to change.", required: true, schema: { type: "string" } });
+    expect(refused.status).not.toBe(0);
+    expect(refused.output).toContain("house-parameters-in-path-or-query");
+    expect(refused.output).toContain(`A parameter in "${where}" is not validated`);
+  }
+}, 60_000);
