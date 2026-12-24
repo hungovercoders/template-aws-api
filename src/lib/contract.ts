@@ -9,7 +9,7 @@ import addFormats from "ajv-formats";
 import document from "../generated/openapi.json" with { type: "json" };
 
 type Schema = Record<string, unknown>;
-type Parameter = { name: string; in: string; required?: boolean; schema?: Schema };
+type Parameter = { name: string; in: string; required?: boolean; schema?: Schema; style?: string; explode?: boolean };
 type Media = { schema?: Schema };
 type Response = { content?: Record<string, Media> };
 type SecurityRequirement = Record<string, string[]>;
@@ -105,8 +105,8 @@ export function matchRoute(method: string, path: string): { operation: Operation
 }
 
 // Bodies are validated as sent; path and query values arrive as strings, so
-// those are coerced to the types the contract declares, and a parameter the
-// caller left out takes the default the contract gives it.
+// those are coerced to the types the contract declares (the items of an array
+// too), and a parameter the caller left out takes the default the contract gives it.
 const strict = addFormats(new Ajv2020({ allErrors: true, strict: false }));
 const coercing = addFormats(new Ajv2020({ allErrors: true, strict: false, coerceTypes: true, useDefaults: true }));
 const compiled = new Map<string, ValidateFunction>();
@@ -133,9 +133,28 @@ function parameterSchema(operation: Operation, where: "path" | "query"): Schema 
   };
 }
 
+// What separates the values of a query parameter that is an array, by the `style` its contract gives it.
+const DELIMITERS: Record<string, string> = { form: ",", spaceDelimited: " ", pipeDelimited: "|" };
+
+/**
+ * The values of a query parameter the contract types as an array. API Gateway hands a parameter
+ * that was sent more than once as one string, its values joined by commas, so the array is read
+ * from the query string as it was sent: there a comma inside a value is still told from one between two.
+ */
+function arrayValues(parameter: Parameter, joined: string, rawQueryString: string | undefined): string[] {
+  const style = parameter.style ?? "form";
+  // OpenAPI: a form parameter repeats for each value (?style=ipa&style=stout) unless it says explode: false.
+  if (parameter.explode ?? style === "form") {
+    return rawQueryString === undefined ? joined.split(",") : new URLSearchParams(rawQueryString).getAll(parameter.name);
+  }
+  return joined.split(DELIMITERS[style] ?? ",");
+}
+
 export type RequestInput = {
   pathParameters: Record<string, string | undefined>;
   queryParameters: Record<string, string | undefined>;
+  /** The query string as it was sent (API Gateway's rawQueryString), for a parameter that is an array. */
+  rawQueryString?: string;
   /** The parsed JSON body, or undefined when the request carried none. */
   body: unknown;
 };
@@ -145,7 +164,11 @@ export type ValidRequest = { path: Record<string, unknown>; query: Record<string
 export function validateRequest(operation: Operation, input: RequestInput): { ok: true; request: ValidRequest } | { ok: false; violations: Violation[] } {
   const found: Violation[] = [];
   const path = { ...input.pathParameters };
-  const query = { ...input.queryParameters };
+  const query: Record<string, string | string[] | undefined> = { ...input.queryParameters };
+  for (const parameter of operation.parameters) {
+    const sent = input.queryParameters[parameter.name];
+    if (parameter.in === "query" && parameter.schema?.type === "array" && sent !== undefined) query[parameter.name] = arrayValues(parameter, sent, input.rawQueryString);
+  }
 
   for (const [where, value] of [["path", path], ["query", query]] as const) {
     const validate = validator(`${operation.operationId}:${where}`, coercing, parameterSchema(operation, where));

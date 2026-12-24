@@ -94,6 +94,7 @@ export function createHandler(routes: Routes): APIGatewayProxyHandlerV2 {
     const checked = validateRequest(operation, {
       pathParameters: event.pathParameters ?? {},
       queryParameters: event.queryStringParameters ?? {},
+      rawQueryString: event.rawQueryString,
       body,
     });
     if (!checked.ok) {

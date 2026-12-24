@@ -95,6 +95,7 @@ API, on top of Spectral's built-in OpenAPI rules:
 | --- | --- |
 | Naming | Property names, path and query parameters, `operationId`s, path segments and string enum values are **lower snake_case** (`created_at`, `beer_id`, `create_beer`, `/beer_styles`) |
 | Schema names | PascalCase - they become TypeScript type names |
+| Parameters | In the **path or the query**; a header or cookie parameter is refused, because nothing would validate it. A query parameter may be an array (`?style=ipa&style=stout`) |
 | Operations | Every operation has an `operationId` and a `summary`, and documents a `400` |
 | Errors | Every 4xx/5xx response is `application/problem+json` |
 | Request bodies | Object bodies set `additionalProperties: false` |
