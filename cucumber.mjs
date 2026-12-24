@@ -1,5 +1,9 @@
 // The feature files in specs/features are the behaviour spec; steps/ is the
 // glue. Strict: an undefined or pending step fails the run.
+// The steps are TypeScript: their loader is registered here, so cucumber-js
+// reads them however it was started and whatever NODE_OPTIONS the shell has.
+import "tsx";
+
 export default {
   paths: ["specs/features/**/*.feature"],
   import: ["steps/**/*.ts"],

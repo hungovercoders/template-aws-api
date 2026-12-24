@@ -27,7 +27,7 @@ export function stackOutputs(task: string): Record<string, string | undefined> {
     const env = { ...process.env, ...emulator };
     // Real credentials must never sign requests while the emulator is the target.
     for (const name of ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"]) delete env[name];
-    const again = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit", env });
+    const again = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: "inherit", env });
     process.exit(again.status ?? 1);
   }
   return stack.outputs ?? {};
