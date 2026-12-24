@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ function taskIn(api: string | undefined, ...args: string[]) {
   copyFileSync("Taskfile.yml", join(dir, "Taskfile.yml"));
   writeFileSync(join(dir, "telemetry.env"), "");
   if (api !== undefined) writeFileSync(join(dir, "Taskfile.api.yml"), api);
-  // Outside the repository there is no tsx for the NODE_OPTIONS the tests run under to import.
+  // Outside the repository there is no tsx, should the shell's NODE_OPTIONS name it.
   return spawnSync("task", ["--color=false", ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } });
 }
 afterEach(() => {
@@ -37,4 +37,28 @@ describe("Taskfile.api.yml", () => {
     expect(run.stdout).not.toContain("green");
     expect(run.stderr).toMatch(/multiple tasks \(ci\)/);
   });
+});
+
+// A NODE_OPTIONS already in the shell wins over one the Taskfile sets, so the
+// Taskfile sets none: what a command needs to run TypeScript is on the command.
+describe("TypeScript in a task", () => {
+  const commands = readFileSync("Taskfile.yml", "utf8")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"));
+
+  it("is not left to NODE_OPTIONS, which the shell may have set to something else", () => {
+    expect(commands.filter((line) => line.includes("NODE_OPTIONS"))).toEqual([]);
+  });
+
+  it("has its loader named wherever node runs a TypeScript file", () => {
+    const runs = commands.flatMap((line) => line.match(/\bnode\b[^|;&)]*?\.ts\b/g) ?? []);
+    expect(runs.length).toBeGreaterThan(0);
+    expect(runs.filter((run) => !/^node (--import tsx|--experimental-strip-types) /.test(run))).toEqual([]);
+  });
+
+  it("is loaded by cucumber-js whatever NODE_OPTIONS the shell has", () => {
+    const run = spawnSync("npx", ["cucumber-js", "--dry-run"], { encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=4096" } });
+    expect(run.stderr).not.toContain("ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX");
+    expect(run.status).toBe(0);
+  }, 60_000);
 });

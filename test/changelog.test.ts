@@ -1,6 +1,12 @@
 // What `task changelog:generate` writes from the history (scripts/changelog.ts).
-import { expect, test } from "vitest";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, expect, test } from "vitest";
 import { entryOf, render } from "../scripts/changelog.ts";
+import { shallow } from "../scripts/spec-baseline.ts";
 
 test("a pull request is listed by its title, with its kind and a link to it", () => {
   expect(entryOf({ day: "2026-11-21", subject: "Merge pull request #121 from org/branch", body: "feat: the raw JSON is kept 7 years\n\nmore" })).toEqual({
@@ -48,4 +54,60 @@ test("a pull request links to its page only when it was merged here; copied hist
   const text = render(history, "org");
   expect(text).toContain("- here ([#9](../../pull/9))");
   expect(text).toContain("- copied (#7)");
+});
+
+// A clone that holds only the newest commits: what `git clone --depth`, many CI checkouts
+// and agent sessions have. Its history ends early, and so would a changelog written from it.
+const root = mkdtempSync(join(tmpdir(), "changelog-test-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+// Never the repository these tests live in, whatever a hook has exported.
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_") && name !== "SPEC_BASELINE")), NODE_OPTIONS: "" };
+const git = (cwd: string, ...args: string[]) => {
+  const result = spawnSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env });
+  if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr}`);
+};
+
+const script = (cwd: string, name: string, ...args: string[]) => spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), resolve("scripts", name), ...args], { cwd, encoding: "utf8", env });
+const commits = (cwd: string, ...subjects: string[]) => {
+  for (const subject of subjects) {
+    writeFileSync(join(cwd, "file"), subject);
+    git(cwd, "add", "-A");
+    git(cwd, "commit", "-q", "-m", subject);
+  }
+};
+// A template repository with three changes on main, then a branch with three of its own.
+const whole = join(root, "whole");
+git(root, "init", "-q", "-b", "main", whole);
+writeFileSync(join(whole, ".stage"), "template\n");
+commits(whole, "feat: one", "fix: two", "docs: three");
+git(whole, "checkout", "-q", "-b", "work");
+commits(whole, "feat: four", "feat: five", "feat: six");
+git(whole, "checkout", "-q", "main");
+
+test("a shallow clone is refused, and nothing is written: its history would end where the clone does", () => {
+  const clone = join(root, "clone");
+  git(root, "clone", "-q", "--depth", "2", "--branch", "main", pathToFileURL(whole).href, clone);
+  expect(shallow(whole)).toBe(false);
+  expect(shallow(clone)).toBe(true);
+
+  for (const action of ["check", "generate"]) {
+    const run = script(clone, "changelog.ts", action);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("shallow");
+    expect(run.stderr).toContain("git fetch --unshallow");
+    expect(existsSync(join(clone, "CHANGELOG.md"))).toBe(false);
+  }
+});
+
+test("a shallow clone that ends before the branch left the default branch has nothing to compare a spec with", () => {
+  // Both branches, two commits of each: the commit they share is not among them.
+  const clone = join(root, "branch");
+  git(root, "clone", "-q", "--depth", "2", "--no-single-branch", "--branch", "work", pathToFileURL(whole).href, clone);
+  const run = script(clone, "spec-compat.ts");
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain("shallow");
+  expect(run.stderr).toContain("git fetch --unshallow");
+  // With the whole history the comparison is made, from where the branch started.
+  git(clone, "fetch", "-q", "--unshallow");
+  expect(script(clone, "spec-compat.ts").stderr).not.toContain("shallow");
 });

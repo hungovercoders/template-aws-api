@@ -14,7 +14,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { baseline } from "./spec-baseline.ts";
+import { UNSHALLOW, baseline, shallow } from "./spec-baseline.ts";
 import { repo } from "./tags.ts";
 
 const FILE = "CHANGELOG.md";
@@ -97,6 +97,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (stage !== "template") {
     console.log(`changelog - the changelog is the template's; this branch is an API's (stage ${stage}), with a history of its own`);
     process.exit(0);
+  }
+  // A changelog written from a shallow clone would end where the clone does, and lose every older entry.
+  if (shallow()) {
+    console.error(`changelog: this clone is shallow, so ${FILE} can be neither written from its history nor checked against it - ${UNSHALLOW}`);
+    process.exit(1);
   }
   const from = baseline();
   if (!from) {

@@ -36,7 +36,7 @@ for (const path of ["CONTRIBUTING.md", "SECURITY.md", "AGENTS.md", ".github/PULL
   done.push(`removed template-only sections from ${path}`);
 }
 
-const readme = spawnSync(process.execPath, ["scripts/readme.ts", "generate"], { stdio: "inherit" });
+const readme = spawnSync(process.execPath, ["--import", "tsx", "scripts/readme.ts", "generate"], { stdio: "inherit" });
 if (readme.status !== 0) process.exit(readme.status ?? 1);
 
 // From here on the fast gates should be green, so run them before every push.

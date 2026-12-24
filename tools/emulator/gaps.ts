@@ -100,7 +100,7 @@ async function withEmulator(args: string[]): Promise<never> {
   };
   // Real credentials must never sign requests while the emulator is the target.
   for (const name of ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"]) delete env[name];
-  const tests = (child = spawn(process.execPath, [process.argv[1]!, "--run", ...args], { stdio: "inherit", env }));
+  const tests = (child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, "--run", ...args], { stdio: "inherit", env }));
   return new Promise<never>(() => tests.on("exit", (code) => stop(code ?? 1)));
 }
 
