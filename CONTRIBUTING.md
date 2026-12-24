@@ -120,7 +120,7 @@ The example is kept on `main` as what each step adds, never as branches:
   `components.json`, its sections of shared files marked, so an API can
   remove it and restore it. `test/components.test.ts` proves the mechanism.
 - **Never rewrite what is pushed.** `main` is protected
-  (`.github/rulesets/protect-demo-branches.json`); only add commits or merges.
+  (`.github/rulesets/protect-default-branch.json`); only add commits or merges.
 - `renovate.json` keeps npm, GitHub Actions, Terraform, mise, the emulator,
   the Python tools' pins and the skill sources moving; install the
   Renovate app to switch it on. An emulator update merges
