@@ -85,16 +85,22 @@ test("the gate fails a weakened or missing ruleset and passes the house rules th
 // The router validates path, query and body, and gives an operation those. A header or
 // cookie parameter in the contract would be a promise that nothing keeps.
 test("the house rules refuse a parameter that is not in the path or the query", async () => {
-  const { parse, stringify } = await import("yaml");
-  const { readFileSync, mkdirSync } = await import("node:fs");
+  const { stringify } = await import("yaml");
+  const { mkdirSync } = await import("node:fs");
+  // A contract of its own, not this repository's: the rule is the same whatever API it is in.
+  const problem = { type: "object", required: ["title", "status"], properties: { title: { type: "string" }, status: { type: "integer" } } };
   const lint = (name: string, ...parameters: object[]) => {
     const dir = mkdtempSync(join(tmpdir(), `rulesets-${name}-`));
     mkdirSync(join(dir, "specs", "contracts"), { recursive: true });
-    const contract = parse(readFileSync("specs/contracts/openapi.v0.yaml", "utf8"));
-    const responses = { "200": { description: "The things." }, "400": { $ref: "#/components/responses/BadRequest" }, "404": { $ref: "#/components/responses/NotFound" } };
+    const responses = { "200": { description: "The things." }, "400": { description: "The request does not satisfy the contract.", content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } } } };
     const get = { operationId: "list_things_v0", summary: "List the things", tags: ["things"], parameters, responses };
-    contract.tags = [{ name: "things", description: "Things." }];
-    contract.paths = { "/v0/things": { get } };
+    const contract = {
+      openapi: "3.1.0",
+      info: { title: "Things", version: "0.1.0", description: "A contract to lint." },
+      tags: [{ name: "things", description: "Things." }],
+      paths: { "/v0/things": { get } },
+      components: { schemas: { Problem: problem } },
+    };
     writeFileSync(join(dir, "specs", "contracts", "openapi.v0.yaml"), stringify(contract));
     const result = spawnSync(resolve("node_modules/.bin/spectral"), ["lint", "specs/contracts/openapi.v0.yaml", "--ruleset", resolve(HOUSE), "--fail-severity", "warn"], { cwd: dir, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } });
     return { status: result.status, output: result.stdout + result.stderr };
