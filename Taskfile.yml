@@ -74,9 +74,8 @@ tasks:
       # What an optional component generates from a contract of its own.
       - node --import tsx scripts/components.ts run generate
     sources:
-      - specs/*.yaml
-      - scripts/generate.ts
-      - scripts/contracts.ts
+      - specs/contracts/*.yaml
+      - scripts/*.ts
       - tools/**/*.ts
     generates:
       - src/generated/openapi.json

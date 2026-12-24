@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 // An API's own tasks live in Taskfile.api.yml, beside the skeleton's Taskfile.
 const dirs: string[] = [];
@@ -99,5 +100,23 @@ describe("task destroy", () => {
     const { run, asked } = terraformSaying("false");
     expect(run.status).toBe(0);
     expect(asked).toMatch(/ destroy .*-var name=my-api/);
+  });
+});
+
+// Task runs generate again only when one of its sources has changed. A contract
+// that is not among them leaves src/generated as it was, and nothing says so.
+describe("task generate", () => {
+  const sources = (parse(readFileSync("Taskfile.yml", "utf8")) as { tasks: { generate: { sources: string[] } } }).tasks.generate.sources;
+  const matches = (glob: string, path: string) => new RegExp(`^${glob.replace(/[.+^$()|{}]/g, "\\$&").replace(/\*\*\//g, "(.+/)?").replace(/\*/g, "[^/]*")}$`).test(path);
+
+  it("runs again when any contract changes", () => {
+    const contracts = readdirSync("specs/contracts").map((file) => `specs/contracts/${file}`);
+    expect(contracts.length).toBeGreaterThan(0);
+    expect(contracts.filter((contract) => !sources.some((glob) => matches(glob, contract)))).toEqual([]);
+  });
+
+  it("names no source that is not there", () => {
+    const files = readdirSync(".", { recursive: true, encoding: "utf8" }).filter((path) => !path.includes("node_modules"));
+    expect(sources.filter((glob) => !files.some((path) => matches(glob, path.split("\\").join("/"))))).toEqual([]);
   });
 });
