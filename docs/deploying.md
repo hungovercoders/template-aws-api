@@ -42,7 +42,9 @@ task destroy NAME=my-api
 
 State is a local file (`infra/terraform.tfstate`) unless `TF_STATE_BUCKET` is
 set, in which case it is kept in that S3 bucket under `<NAME>/`. `task deploy`
-refuses to run while `AWS_ENDPOINT_URL` points at an emulator.
+refuses to run while `AWS_ENDPOINT_URL` points at an emulator. `task destroy`
+refuses while the table is protected, and says what
+[takes that off](runbook.md#restore-the-table).
 
 ### Bring your AWS account: deploy from CI
 

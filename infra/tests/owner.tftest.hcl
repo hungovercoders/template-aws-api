@@ -32,6 +32,28 @@ run "the_table_can_be_restored" {
   }
 }
 
+run "the_table_cannot_be_deleted_by_a_deploy" {
+  command = plan
+
+  assert {
+    condition     = aws_dynamodb_table.this.deletion_protection_enabled
+    error_message = "A deployed table has deletion protection on: removing it, and every item in it, takes an apply that turns it off first."
+  }
+}
+
+run "the_local_stack_can_throw_its_table_away" {
+  command = plan
+
+  variables {
+    table_deletion_protection = false
+  }
+
+  assert {
+    condition     = !aws_dynamodb_table.this.deletion_protection_enabled
+    error_message = "The local stack turns deletion protection off, so its table goes when the run ends."
+  }
+}
+
 run "an_alarm_links_to_its_section_of_the_runbook" {
   command = plan
 

@@ -162,6 +162,10 @@ The table keeps point-in-time recovery: any second of the last 35 days. Restore
 it to a new table (`aws dynamodb restore-table-to-point-in-time`), check it, and
 copy back what was lost; a deploy never restores over the live table.
 
+AWS refuses to delete the table (`table_deletion_protection`), so a deploy that
+would replace it fails instead. To remove it on purpose, turn that off first:
+`task deploy NAME=<name> -- -var table_deletion_protection=false`.
+
 <!-- component:consume:start -->
 ## Messages
 
