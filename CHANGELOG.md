@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-23
+
+### Features
+
+- send requests and serve the mock with apic, follow events with evic ([#148](../../pull/148))
+
 ## 2026-12-18
 
 ### Features
