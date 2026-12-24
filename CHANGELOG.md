@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-24
+
+### Fixes
+
+- load TypeScript under any NODE_OPTIONS, refuse a shallow clone ([#159](../../pull/159))
+
 ## 2026-12-23
 
 ### Features
