@@ -35,6 +35,18 @@ rules:
       functionOptions:
         match: "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
 
+  # A header or cookie the contract declared would be a promise nothing keeps:
+  # the router validates path, query and body, and gives an operation those.
+  house-parameters-in-path-or-query:
+    description: Parameters are in the path or the query; a header or cookie parameter is not validated or given to the operation.
+    message: 'A parameter in "{{value}}" is not validated: only path and query parameters are. An operation reads a header from context.event.headers, and says in its description that it does.'
+    severity: error
+    given: "$..parameters[?(@ && @.in)].in"
+    then:
+      function: enumeration
+      functionOptions:
+        values: [path, query]
+
   house-operation-id-snake-case:
     description: operationIds are lower snake_case, e.g. create_beer.
     message: 'operationId "{{value}}" is not lower snake_case.'

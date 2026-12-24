@@ -229,7 +229,7 @@ jobs:
       TF_VAR_alarm_topic_arn: ${{ vars.ALARM_TOPIC_ARN }}
       # Set once the bootstrap has made one: the boundary every role of the stack carries.
       TF_VAR_permissions_boundary: ${{ vars.PERMISSIONS_BOUNDARY_ARN }}
-      # Optional, and only together: a limit on requests (docs/deploying.md).
+      # The NAME the bootstrap was given (docs/deploying.md).
       STACK_NAME: ${{ vars.STACK_NAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

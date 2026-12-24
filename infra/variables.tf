@@ -21,6 +21,12 @@ variable "test_clock" {
   default     = false
 }
 
+variable "table_deletion_protection" {
+  description = "Whether AWS refuses to delete the table. On wherever the data matters; only the local stack, which is thrown away after every run, turns it off. To remove a stack, apply it with this false first (docs/runbook.md#restore-the-table)."
+  type        = bool
+  default     = true
+}
+
 variable "jwt_issuer" {
   description = "Issuer URL of the tokens callers present, e.g. https://cognito-idp.eu-west-2.amazonaws.com/<pool-id>. Required when the contract secures any operation."
   type        = string

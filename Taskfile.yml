@@ -74,9 +74,8 @@ tasks:
       # What an optional component generates from a contract of its own.
       - node --import tsx scripts/components.ts run generate
     sources:
-      - specs/*.yaml
-      - scripts/generate.ts
-      - scripts/contracts.ts
+      - specs/contracts/*.yaml
+      - scripts/*.ts
       - tools/**/*.ts
     generates:
       - src/generated/openapi.json
@@ -801,6 +800,14 @@ tasks:
             -backend-config="use_lockfile=true"
         else
           terraform -chdir=infra init -input=false -reconfigure
+        fi
+        # A protected table stops the destroy part way, with the API already gone:
+        # said before anything is removed, with what takes the protection off.
+        if [ "{{.ACTION}}" = destroy ] && terraform -chdir=infra state show -no-color aws_dynamodb_table.this 2>/dev/null | grep -Eq 'deletion_protection_enabled += +true'; then
+          echo "The table {{.NAME}} has deletion protection on, so nothing was removed."
+          echo "To remove the stack, and every item in its table, take the protection off first, then run this again:"
+          echo "  task deploy NAME={{.NAME}} -- -var table_deletion_protection=false"
+          exit 1
         fi
         # The `repo` tag is read from the git remote, never typed. Without the
         # project's loader: the script needs nothing installed, and CI's deploy job installs nothing.

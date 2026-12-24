@@ -130,6 +130,11 @@ resource "aws_dynamodb_table" "this" {
     enabled = true
   }
 
+  # A deploy cannot delete the table and every item in it: not `task destroy`, not a
+  # changed stack name, not a change that makes Terraform replace it. Taking this
+  # off is its own apply, made on purpose.
+  deletion_protection_enabled = var.table_deletion_protection
+
   # component:publish:start
   # Every new outbox item reaches the forwarder through the table's stream (infra/publish.tf).
   stream_enabled   = true
