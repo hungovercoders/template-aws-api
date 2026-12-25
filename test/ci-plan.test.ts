@@ -12,7 +12,7 @@ const rerun = (path: string) => {
 };
 
 test("words about the API run nothing again", () => {
-  for (const path of ["README.md", "docs/testing.md", "docs/demo.gif", ".stage", "CHANGELOG.md", ".claude/skills/write-spec/SKILL.md"]) expect(rerun(path), path).toEqual([]);
+  for (const path of ["README.md", "docs/testing.md", "docs/demo.gif", ".stage", "CHANGELOG.md", ".claude/skills/write-spec/SKILL.md", "site/book.toml", "site/theme/course.css"]) expect(rerun(path), path).toEqual([]);
 });
 
 test("a unit test or a generated request runs only the gates that need no stack", () => {

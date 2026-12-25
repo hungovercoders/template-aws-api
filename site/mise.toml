@@ -1,0 +1,5 @@
+# The site's own tool, beside the repository's (../mise.toml): an API made
+# from the template never installs it, because `task adopt` deletes site/.
+[tools]
+# Builds the course from src/ (`task build`) and serves it while you write (`task serve`).
+"github:rust-lang/mdBook" = "0.5.4"
