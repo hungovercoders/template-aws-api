@@ -1,6 +1,6 @@
 # The skeleton as last accepted. Checked by `task skeleton:check`; rewritten by `task skeleton:lock`.
 # A change to this file means the skeleton was changed on purpose - review what, and why.
-c5c6e267463e402b9fc76a984309b0650d76dd23545a3764ba7b286fe55e6302  .claude/skills/implement-api/SKILL.md
+8c8471f755181620c2b82bb45e6fb23357f9ecb17cdbd7442706b6ff1f654837  .claude/skills/implement-api/SKILL.md
 a14954aa407257c99df03221fca20c77c0e730d3d532174eda08b19074b112d0  .claude/skills/implement-api/SKILL.md#asyncapi
 7d5ec6d7125425144559e3ff0a15d853711820c9bed7ac8f514bf7b8b031878a  .claude/skills/implement-api/SKILL.md#consume
 796ebb03caf74dd871839e0897fa4b3079226e554b58a6b985ec7d40a68ac3ed  .claude/skills/implement-api/SKILL.md#publish
@@ -9,7 +9,7 @@ d894ecca57f8300d574742321c0b69087da19c2e2ebfa3adb8253b17365ec65d  .claude/skills
 4206d103a1426111de9eca32511cf96a44956e01b346cde5df59235d272a23e4  .claude/skills/implement-api/changing.md#asyncapi
 30299de2ce7e968062d337e561c65800dbb82a6dfe277b10d42de4f97e4b1294  .claude/skills/implement-api/data.md
 095e7f8769bb580387718fc3c781b1303d9697d8992da7f83f4c79ff8121eedd  .claude/skills/implement-api/events.md
-3cee2c8cd09d0215938b0dcb090dbc0b34c3b00bdb92bfd5f842b9e4d1def702  .claude/skills/implement-api/gates.md
+c2f9c4427d8a16f72a5278abaf29f9469b0e1152b4d29fe55a3f78c7ec514909  .claude/skills/implement-api/gates.md
 4b8b5b2703a20dee5002a9e18c8de0b652d745f2a6db035224d089313978f6c3  .claude/skills/implement-api/messages.md
 c045e0b36baa4dfdf9bf4855b41bdadbb930932335ef684e585ecd68498c86fb  .claude/skills/implement-api/store.md
 e6d0e6dbc7c5b980bd03bdea6b099d7b91647443eb09e707fd91c09014910d9c  .claude/skills/write-nfrs/SKILL.md

@@ -17,6 +17,20 @@ not. Before `task contract:fuzz`, check your code against:
 - **Every documented status is fair game** - if your code can answer with a
   status the contract does not document for that operation, that is a failure.
 
+## Who the fuzzer is
+
+It signs in as one caller, `fuzz`, whose token has no claims. Where the API
+decides what a caller may do by a claim (a role, say), that caller is refused
+nearly everywhere and little behind the refusal is fuzzed. Then write
+`fuzz.json` at the root, naming a caller for each kind the scenarios have:
+
+```json
+{ "callers": [{ "subject": "fuzz-staff", "claims": { "role": "staff" } }] }
+```
+
+The run is made once for each, from an empty table, and all must pass. The
+file is yours; it says who calls and nothing else (`local/fuzz.ts`).
+
 ## Running the gates
 
 `task` installs what it needs the first time, AWS Emulator included - on macOS it builds
