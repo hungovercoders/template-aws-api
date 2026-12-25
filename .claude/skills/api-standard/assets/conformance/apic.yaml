@@ -1,0 +1,4 @@
+# The API standard's black-box suite: requests any hungovercoders API must
+# answer the same way, whatever it runs on. Point it at a running API with
+# the variables in http-client.env.json, or pass them with --var.
+env: local

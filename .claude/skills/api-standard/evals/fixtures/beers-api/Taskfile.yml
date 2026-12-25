@@ -1,0 +1,39 @@
+version: "3"
+
+tasks:
+  ci:
+    desc: The definition of done
+    cmds:
+      - task: spec:lint
+      - task: spec:compat
+      - task: acceptance
+
+  spec:lint:
+    desc: Gate - the contract meets the house rules
+    cmds:
+      - npx spectral lint specs/contracts/openapi.v0.yaml --ruleset rules/house.yaml --fail-severity warn
+
+  spec:compat:
+    desc: Gate - info.version moves with every change to the contract
+    cmds:
+      - node scripts/compat.mjs
+
+  acceptance:
+    desc: Gate - start the API locally and run every feature, strict, against it
+    cmds:
+      - node local/stack.mjs -- task features:run
+
+  features:run:
+    desc: The feature files against a stack that is already up
+    cmds:
+      - npx cucumber-js --strict
+
+  features:
+    desc: Run the features against whatever BASE_URL points at
+    cmds:
+      - npx cucumber-js --strict
+
+  dev:
+    desc: Serve the API locally
+    cmds:
+      - node src/server.mjs

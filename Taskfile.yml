@@ -407,6 +407,11 @@ tasks:
     cmds:
       - node --import tsx scripts/adopt.ts
 
+  standard:check:
+    desc: Gate - conformance.json maps every requirement of the hungovercoders API standard to a gate task ci runs, or to a waiver that says why (the api-standard skill)
+    cmds:
+      - uv run --project tools/standard --locked --quiet python .claude/skills/api-standard/scripts/check_conformance.py .
+
   steps:check:
     desc: Gate - every step definition is used by a sentence in the feature files
     deps: [generate]
@@ -697,6 +702,7 @@ tasks:
       - task: telemetry:check
       - task: docs:check
       - task: skills:check
+      - task: standard:check
       - task: spec:check
       - task: spec:lint
       - task: spec:compat
