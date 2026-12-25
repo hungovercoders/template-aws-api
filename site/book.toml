@@ -1,0 +1,19 @@
+# The course that explains the template: what it is, the practices it uses and why.
+# Built with mdBook (mise.toml); `task site` serves it, `task site:build` builds it.
+# The template's own: `task adopt` deletes site/ with the template's other files.
+[book]
+title = "Contract-first APIs on AWS"
+description = "A course on building an API that other teams can depend on, taught through template-aws-api: specs first, contracts for every interface, tests against the real thing, and gates that say when it is done."
+authors = ["hungovercoders"]
+language = "en"
+src = "src"
+
+[output.html]
+site-url = "/template-aws-api/"
+git-repository-url = "https://github.com/hungovercoders/template-aws-api"
+edit-url-template = "https://github.com/hungovercoders/template-aws-api/edit/main/site/{path}"
+# The lessons carry their own numbers; the pages before and after them have none.
+no-section-label = true
+default-theme = "light"
+preferred-dark-theme = "navy"
+additional-css = ["theme/course.css"]

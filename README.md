@@ -303,6 +303,9 @@ examples/               the worked example, step by step; task adopt deletes it
 
 ## Guides
 
+New to working this way? [The course](https://hungovercoders.github.io/template-aws-api/)
+teaches each practice the template uses, and why, on the worked example.
+
 | Guide | Read it when |
 | --- | --- |
 | [The spec](docs/spec.md) | Writing or changing the contract and feature files; standards; versioning; the mock |

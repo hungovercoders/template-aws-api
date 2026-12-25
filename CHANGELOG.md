@@ -9,6 +9,10 @@ Every change merged into the template's default branch, newest first. Written by
 
 - an API says who the fuzz run signs in as ([#163](../../pull/163))
 
+### Performance
+
+- in CI each fuzz caller is a job of its own ([#167](../../pull/167))
+
 ## 2026-12-24
 
 ### Features

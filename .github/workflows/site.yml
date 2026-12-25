@@ -1,0 +1,86 @@
+# For the template repository itself - `task adopt` deletes this file, and
+# site/, in an API created from it.
+#
+# The course in site/ (mdBook) is built on every pull request that changes it
+# and published to GitHub Pages from main. Publishing waits for Pages to be
+# switched on, once: Settings -> Pages -> Source: GitHub Actions. Until then
+# the build still runs and the publish job is skipped, with a notice.
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: the course builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read # to ask whether Pages is switched on
+    outputs:
+      publish: ${{ steps.pages.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.12.6 # mise itself, pinned like the tools it installs
+          install: false # only what the site needs, below
+      - name: Install task and mdBook at their pinned versions
+        working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # mise reads mdBook's release from GitHub
+        run: mise install task "github:rust-lang/mdBook"
+      - name: Build the course
+        working-directory: site
+        run: task build
+      - name: Is GitHub Pages switched on?
+        id: pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 404 is GitHub saying this repository has no Pages site. Anything
+          # else goes on to publish, so a real failure is seen and not skipped.
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          if [ "$code" = "404" ]; then
+            echo "::notice title=The course was built, not published::GitHub Pages is off for this repository. Switch it on under Settings -> Pages -> Source: GitHub Actions, then run this workflow again."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.pages.outputs.publish == 'yes'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/book
+
+  publish:
+    name: publish to GitHub Pages
+    needs: build
+    if: needs.build.outputs.publish == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # GitHub Pages verifies where the deployment came from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

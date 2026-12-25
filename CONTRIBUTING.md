@@ -115,7 +115,11 @@ The example is kept on `main` as what each step adds, never as branches:
   `spec:compat` and the other compat gates hold the example's contracts to
   their versions as they would any API's.
 - **`task adopt` deletes `examples/`**, so an API made from the template
-  starts from the template alone.
+  starts from the template alone. It deletes `site/` too.
+- **The course is `site/`**, published by the `site` workflow: a lesson for
+  each practice, and why. When a change alters what a lesson says, change
+  the lesson in the same pull request (`cd site`, `mise trust && mise
+  install` once, then `task serve`). `docs:check` holds its links.
 - **An optional part of the skeleton is a component:** declared in
   `components.json`, its sections of shared files marked, so an API can
   remove it and restore it. `test/components.test.ts` proves the mechanism.
