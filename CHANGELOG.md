@@ -13,6 +13,10 @@ Every change merged into the template's default branch, newest first. Written by
 
 - in CI each fuzz caller is a job of its own ([#167](../../pull/167))
 
+### Documentation
+
+- add a course on the practices the template uses ([#165](../../pull/165))
+
 ## 2026-12-24
 
 ### Features
