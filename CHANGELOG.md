@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-25
+
+### Features
+
+- an API says who the fuzz run signs in as ([#163](../../pull/163))
+
 ## 2026-12-24
 
 ### Features
