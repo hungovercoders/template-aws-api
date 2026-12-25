@@ -38,6 +38,19 @@ export function inputs(part, files) {
   return files.filter((line) => !PARTS[part].some((pattern) => pattern.test(line.slice(line.indexOf("\t") + 1))));
 }
 
+/**
+ * The callers the fuzz run signs in as (fuzz.json), each a job of its own. Only their names: local/fuzz.ts
+ * holds the file to what it may say, so a file that cannot be read here is one job, which fails saying why.
+ */
+export function fuzzCallers(text) {
+  try {
+    const subjects = text === undefined ? [] : JSON.parse(text).callers.map((caller) => caller.subject);
+    return subjects.length > 0 && subjects.every((subject) => typeof subject === "string") ? subjects : ["fuzz"];
+  } catch {
+    return ["fuzz"];
+  }
+}
+
 /** A part's fingerprint: the same whenever every file it reads is the same. */
 export function fingerprint(part, files) {
   return createHash("sha256").update([part, ...inputs(part, files)].join("\n")).digest("hex").slice(0, 32);
@@ -77,5 +90,6 @@ if (process.argv[1]?.endsWith("ci-plan.mjs")) {
     const why = { run: everything ? "a push to the default branch runs everything" : "no run has passed with these files", skip: `these files have passed before (${marker})`, blocked: `.stage is "${stage}": there is no implemented API to bring up` };
     console.log(`${part.padEnd(10)} ${decision.padEnd(8)} ${inputs(part, files).length} files - ${why[decision]}`);
   }
+  plan.fuzz_callers = JSON.stringify(fuzzCallers(existsSync("fuzz.json") ? readFileSync("fuzz.json", "utf8") : undefined));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(plan).map(([name, value]) => `${name}=${value}\n`).join(""));
 }

@@ -30,7 +30,7 @@ jobs:
 
   # `task ci`, every gate of it, shared out so that it takes the time of its
   # longest part and not the sum: the gates that need no stack, the scenarios in
-  # four parts and the fuzz run in two, each a job with a stack of its own.
+  # four parts and the fuzz run in two for each caller, each a job with a stack of its own.
   # First, what this run has to do at all (scripts/ci-plan.mjs): a part whose
   # every input has passed before, unchanged, is not run again - a change to the
   # README brings up no stack. A push to main runs everything.
@@ -45,6 +45,7 @@ jobs:
       static_marker: ${{ steps.plan.outputs.static_marker }}
       scenarios_marker: ${{ steps.plan.outputs.scenarios_marker }}
       fuzz_marker: ${{ steps.plan.outputs.fuzz_marker }}
+      fuzz_callers: ${{ steps.plan.outputs.fuzz_callers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: plan
@@ -132,7 +133,7 @@ jobs:
       - run: task acceptance:gather
 
   fuzz:
-    name: fuzz (${{ matrix.phases }})
+    name: fuzz (${{ matrix.caller }}, ${{ matrix.phases }})
     needs: plan
     if: needs.plan.outputs.fuzz == 'run'
     runs-on: ubuntu-24.04
@@ -142,8 +143,11 @@ jobs:
       matrix:
         # Every phase of the fuzz run, the longest by itself.
         phases: [coverage, 'examples,fuzzing,stateful']
+        # And every caller the API names in fuzz.json (one, `fuzz`, when it names none), each by itself.
+        caller: ${{ fromJSON(needs.plan.outputs.fuzz_callers) }}
     env:
       FUZZ_PHASES: ${{ matrix.phases }}
+      FUZZ_CALLER: ${{ matrix.caller }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
