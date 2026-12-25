@@ -5,6 +5,10 @@ Every change merged into the template's default branch, newest first. Written by
 
 ## 2026-12-24
 
+### Features
+
+- protect the table, take array query parameters, refuse header parameters ([#160](../../pull/160))
+
 ### Fixes
 
 - load TypeScript under any NODE_OPTIONS, refuse a shallow clone ([#159](../../pull/159))

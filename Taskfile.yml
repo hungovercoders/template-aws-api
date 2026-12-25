@@ -638,16 +638,10 @@ tasks:
       - npx cucumber-js {{.CLI_ARGS}}
 
   contract:fuzz:run:
-    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance. FUZZ_PHASES runs some of its phases (examples, coverage, fuzzing, stateful) - CI shares them out over two jobs
+    desc: The fuzz run against a stack that is already up (BASE_URL); used by contract:fuzz and acceptance. It signs in as each caller the API names in fuzz.json. FUZZ_PHASES runs some of its phases (examples, coverage, fuzzing, stateful) - CI shares them out over two jobs
     cmds:
-      # Start from an empty table whatever ran before.
-      - node --import tsx local/table.ts reset
-      - >-
-        uv run --project tools/fuzz --locked schemathesis run src/generated/openapi.json
-        --url "$BASE_URL" --seed 1 --max-examples 25 --request-timeout 10
-        --tls-verify "$AWS_CA_BUNDLE" -H "Authorization: Bearer $(node --import tsx local/token.ts fuzz)"
-        ${FUZZ_PHASES:+--phases "$FUZZ_PHASES"}
-        --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance
+      # Once for each caller fuzz.json names (one, with no claims, when there is no such file), from an empty table.
+      - node --import tsx local/fuzz.ts
 
   build:
     desc: Bundle the Lambda into dist/ for infra/ to package

@@ -185,7 +185,8 @@ it tells you exactly what is missing.
    invalid, and checks every response against the contract. A failure here is
    a real input your code mishandles (usually a 500, or a status the contract
    does not document): fix the code, never the check. See
-   [what the fuzzer sends](gates.md#what-the-fuzzer-sends).
+   [what the fuzzer sends](gates.md#what-the-fuzzer-sends), and
+   [who it is](gates.md#who-the-fuzzer-is) when callers have roles.
 9. **`task ci`** - all gates, in CI order. Done only when this exits 0. Then
    run `task stage -- implemented` and commit `.stage`, so the pre-push hook
    checks the code from now on. Report the final output, and every choice
