@@ -1,6 +1,7 @@
 // fuzz.json says who the fuzz run signs in as, and nothing that could make the run prove less.
 import { describe, expect, it } from "vitest";
-import { callers } from "../local/fuzz.ts";
+import { callers, chosen } from "../local/fuzz.ts";
+import { fuzzCallers } from "../scripts/ci-plan.mjs";
 
 describe("the fuzz run's callers", () => {
   it("is one caller with no claims when the API names none", () => {
@@ -23,6 +24,19 @@ describe("the fuzz run's callers", () => {
     ["a subject twice", { callers: [{ subject: "fuzz" }, { subject: "fuzz" }] }, /there twice/],
   ])("refuses %s", (_what, said, message) => {
     expect(() => callers(JSON.stringify(said))).toThrow(message);
+  });
+
+  it("makes the run as one of them when one is named, and refuses a name that is none of them", () => {
+    const list = callers(JSON.stringify({ callers: [{ subject: "fuzz-staff" }, { subject: "fuzz-visitor" }] }));
+    expect(chosen(list, undefined)).toEqual(list);
+    expect(chosen(list, "fuzz-visitor")).toEqual([{ subject: "fuzz-visitor", claims: {} }]);
+    expect(() => chosen(list, "fuzz")).toThrow(/the callers are fuzz-staff, fuzz-visitor/);
+  });
+
+  it("gives CI a job for each caller, and one that fails by saying why when the file cannot be read", () => {
+    expect(fuzzCallers(undefined)).toEqual(["fuzz"]);
+    expect(fuzzCallers(JSON.stringify({ callers: [{ subject: "fuzz-staff" }, { subject: "fuzz-visitor" }] }))).toEqual(["fuzz-staff", "fuzz-visitor"]);
+    for (const broken of ["callers: fuzz", "{}", JSON.stringify({ callers: [{ subject: 1 }] }), JSON.stringify({ callers: [] })]) expect(fuzzCallers(broken)).toEqual(["fuzz"]);
   });
 
   it("refuses a file that is not JSON", () => {

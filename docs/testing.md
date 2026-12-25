@@ -175,7 +175,7 @@ task, and stops it. Emulated resources live in memory only.
   is shared.
 - **In CI** the parts are jobs: the gates that need no stack, the scenarios
   in four (`acceptance:part`, then `acceptance:gather`) and the fuzz in two
-  (`FUZZ_PHASES`). A part whose inputs have all passed before is not run
+  for each caller (`FUZZ_PHASES`, `FUZZ_CALLER`). A part whose inputs have all passed before is not run
   again (`scripts/ci-plan.mjs`); a push to `main` runs everything.
 - **Telemetry:** `telemetry.env` says on or off for every tool here that can
   report its use - the emulator, Terraform, Scarf - and is yours to change;

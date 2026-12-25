@@ -2,3 +2,4 @@
 export const PARTS: Record<"static" | "scenarios" | "fuzz", RegExp[]>;
 export function inputs(part: keyof typeof PARTS, files: string[]): string[];
 export function fingerprint(part: keyof typeof PARTS, files: string[]): string;
+export function fuzzCallers(text: string | undefined): string[];

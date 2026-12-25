@@ -6,6 +6,7 @@
 //   { "callers": [{ "subject": "fuzz-staff", "claims": { "role": "staff" } }] }
 // The run is made once for each, from an empty table, and fails if any fails. The file says
 // who calls and nothing else: the checks, the seed and how much is generated are the skeleton's.
+// FUZZ_CALLER=<subject> makes the run as that one of them: CI gives each a job of its own.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { tokenFor } from "./token.ts";
@@ -42,10 +43,18 @@ export function callers(text: string | undefined): Caller[] {
   return found;
 }
 
+/** The callers of one run: all of them, or the one named - which must be one of them, so a job cannot pass by fuzzing as nobody. */
+export function chosen(list: Caller[], only: string | undefined): Caller[] {
+  if (!only) return list;
+  const one = list.find((caller) => caller.subject === only);
+  if (!one) throw new Error(`FUZZ_CALLER is ${only}, and the callers are ${list.map((caller) => caller.subject).join(", ")}`);
+  return [one];
+}
+
 if (process.argv[1]?.endsWith("fuzz.ts")) {
   let list: Caller[];
   try {
-    list = callers(existsSync(FILE) ? readFileSync(FILE, "utf8") : undefined);
+    list = chosen(callers(existsSync(FILE) ? readFileSync(FILE, "utf8") : undefined), process.env.FUZZ_CALLER);
   } catch (error) {
     console.error(`contract:fuzz failed - ${(error as Error).message}`);
     process.exit(1);
