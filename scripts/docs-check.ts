@@ -1,7 +1,7 @@
 // Gate: documentation and agent context stay necessary.
 //   - nothing outgrows its line budget
 //   - every guide says who it is for and when
-//   - every link between documents resolves
+//   - every link between documents resolves, the course's pages (site/src) included
 // To change a budget, change it here - deliberately, after asking what could
 // be cut or turned into a gate instead.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -26,6 +26,10 @@ const copied = new Set<string>(
   existsSync("skills.json") ? (JSON.parse(readFileSync("skills.json", "utf8")) as { skills: { name: string; source?: string }[] }).skills.filter((skill) => skill.source).map((skill) => skill.name) : [],
 );
 
+// The course's pages (the template's own; an API has none) are held to their links alone.
+const pages = (dir: string): string[] =>
+  existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? pages(`${dir}/${entry.name}`) : entry.name.endsWith(".md") ? [`${dir}/${entry.name}`] : [])) : [];
+
 const files = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -37,6 +41,7 @@ const files = [
         .filter((skill) => !copied.has(skill))
         .flatMap((skill) => readdirSync(`.claude/skills/${skill}`).filter((file) => file.endsWith(".md")).map((file) => `.claude/skills/${skill}/${file}`))
     : []),
+  ...pages("site/src"),
 ].sort();
 
 const slug = (heading: string) =>
