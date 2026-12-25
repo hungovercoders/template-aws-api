@@ -85,9 +85,9 @@ Each gate fails for one reason and says what it is:
   until the API is implemented.
 - **`steps:check`** - a step definition that no sentence in the feature
   files uses any more. Delete it: the behaviour it described has left the spec.
-- **`contract:fuzz`** - a generated request that produced a 5xx, an
-  undocumented status, or a body that does not match its schema. The seed is
-  fixed, so a failure reproduces.
+- **`contract:fuzz`** - a generated request that produced a 5xx, an undocumented
+  status or a body off its schema. The seed is fixed, so a failure reproduces;
+  `fuzz.json` names the callers it signs in as (`local/fuzz.ts`).
 
 The router validates every incoming request against the contract before your
 code runs, so the 400 responses are the contract's, not hand-written checks.
