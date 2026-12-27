@@ -684,10 +684,18 @@ tasks:
       - node --import tsx scripts/tags.ts show
 
   ci:
-    desc: Every gate, in order - the definition of done. Red until the contract and features are implemented.
+    desc: Every gate, in order - the definition of done. Red until the contract and features are implemented. A part (the gates that need no stack, the scenarios, the fuzz run) is not run again while every file it reads is as it was when it last passed here
+    deps: [install]
     cmds:
-      - task: ci:static
-      - task: acceptance
+      - node --import tsx scripts/ci-local.ts
+
+  ci:all:
+    desc: Every gate, in order, whatever has passed here before
+    deps: [install]
+    env:
+      CI_ALL: '1'
+    cmds:
+      - node --import tsx scripts/ci-local.ts
 
   ci:static:
     desc: Every gate of task ci that needs no stack, in order
