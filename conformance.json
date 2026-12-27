@@ -8,6 +8,11 @@
     "publish",
     "data"
   ],
+  "ci": [
+    "ci:static",
+    "acceptance",
+    "contract:fuzz"
+  ],
   "requirements": {
     "API-CON-001": {
       "task": "spec:check"
