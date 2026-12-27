@@ -60,6 +60,7 @@ const SKELETON = [
   "test/resources.test.ts",
   "test/example.test.ts",
   "test/fuzz.test.ts",
+  "test/ci-local.test.ts",
   "test/ci-plan.test.ts",
   "test/pins.test.ts",
   "test/telemetry.test.ts",
