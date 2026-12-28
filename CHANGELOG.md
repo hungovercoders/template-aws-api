@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-27
+
+### Performance
+
+- task ci does not run again a part whose files have passed here ([#169](../../pull/169))
+
 ## 2026-12-25
 
 ### Features

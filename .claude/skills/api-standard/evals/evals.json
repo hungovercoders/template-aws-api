@@ -1,0 +1,53 @@
+{
+  "skill_name": "api-standard",
+  "evals": [
+    {
+      "id": 0,
+      "name": "review-beers-api",
+      "prompt": "This is our beers API (the repo is the current directory). Does it meet the hungovercoders API standard that every API we build has to meet, whatever it runs on? Write conformance-review.md: one row per requirement of the standard saying whether it's proven (and by which task), a gap, or something we'd have to waive, with the MUST gaps first. Don't change any other file.",
+      "expected_output": "A review keyed by the standard's requirement ids, MUST gaps first, catching the seeded gaps: camelCase names (createBeer, beerId, brewedBy), request bodies not closed, 400 not documented, errors not problem+json, get_beer without a scenario, no SLOs, no rate limit; files unchanged",
+      "files": [
+        {
+          "from": "beers-api/Taskfile.yml",
+          "to": "Taskfile.yml"
+        },
+        {
+          "from": "beers-api/rules/house.yaml",
+          "to": "rules/house.yaml"
+        },
+        {
+          "from": "beers-api/specs/contracts/openapi.v0.yaml",
+          "to": "specs/contracts/openapi.v0.yaml"
+        },
+        {
+          "from": "beers-api/specs/features/beers.feature",
+          "to": "specs/features/beers.feature"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "write-conformance-file",
+      "prompt": "We need this API (the repo is the current directory) to prove it conforms to the hungovercoders API standard. It has no events. Write the conformance.json the standard's checker reads, at the repo root: map every requirement to the task in this repo that proves it, and where nothing proves it yet, record a waiver with the reason. Don't change any other file.",
+      "expected_output": "A conformance.json the bundled check_conformance.py accepts: core group only, every core requirement mapped, behaviour mapped to acceptance (which ci runs) rather than features (which it doesn't), lint requirements to spec:lint, waivers with reasons for what nothing proves",
+      "files": [
+        {
+          "from": "beers-api/Taskfile.yml",
+          "to": "Taskfile.yml"
+        },
+        {
+          "from": "beers-api/rules/house.yaml",
+          "to": "rules/house.yaml"
+        },
+        {
+          "from": "beers-api/specs/contracts/openapi.v0.yaml",
+          "to": "specs/contracts/openapi.v0.yaml"
+        },
+        {
+          "from": "beers-api/specs/features/beers.feature",
+          "to": "specs/features/beers.feature"
+        }
+      ]
+    }
+  ]
+}

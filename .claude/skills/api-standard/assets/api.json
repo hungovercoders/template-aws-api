@@ -1,0 +1,333 @@
+{
+  "$comment": "The hungovercoders API standard (decision 0010): what every API must do, never how a platform does it. Each template maps every id to the gate that proves it, or to a waiver with a reason, in its conformance file. group is core for every API, or the optional component that brings the requirement. evidence.kind is lint (a contract rule), scenario (a Gherkin scenario), http (a black-box request any API answers) or gate (a named check in the definition of done). Ids are never reused; a retired requirement keeps its id with status retired.",
+  "version": "0.1.0",
+  "groups": {
+    "core": "every API",
+    "asyncapi": "an API that receives messages or publishes events",
+    "consume": "an API that takes messages from a queue",
+    "publish": "an API that publishes events",
+    "data": "an API whose events are kept as data"
+  },
+  "requirements": [
+    {
+      "id": "API-CON-001",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "The HTTP contract is an OpenAPI 3.1 document per live major version, and every path is served under /v<N>.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "the contract validates and each path starts with its major"
+      }
+    },
+    {
+      "id": "API-CON-002",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "A change to a published contract is classified as additive or breaking, and info.version moves to match; a breaking change is a new major beside the old one.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the compatibility gate compares the contract with the last published one"
+      }
+    },
+    {
+      "id": "API-CON-003",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every operation has an operationId and a one-line summary.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "house rules"
+      }
+    },
+    {
+      "id": "API-CON-004",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Names the API chooses are lower snake_case: properties, path and query parameters, operationIds, path segments and string enum values. Schema names are PascalCase.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "house rules"
+      }
+    },
+    {
+      "id": "API-CON-005",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Request body objects are closed (additionalProperties false), so unknown fields are refused rather than ignored.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "house rules"
+      }
+    },
+    {
+      "id": "API-CON-006",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every operation documents 400.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "house rules"
+      }
+    },
+    {
+      "id": "API-CON-007",
+      "group": "core",
+      "level": "SHOULD",
+      "requirement": "Every documented response has an example, so mocks and the conformance suite can use it.",
+      "evidence": {
+        "kind": "lint",
+        "proves": "a contract rule"
+      }
+    },
+    {
+      "id": "API-BEH-001",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "The behaviour is written as Gherkin feature files, and every operation is covered by at least one tagged scenario.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the spec gate maps operations to scenarios"
+      }
+    },
+    {
+      "id": "API-BEH-002",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every scenario passes in strict mode, with no pending or undefined steps, against the built API running on its real runtime.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the feature run"
+      }
+    },
+    {
+      "id": "API-BEH-003",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Scenarios reach the API only through its public interface; a step never reads the store or imports the implementation.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the step check or review of the step definitions"
+      }
+    },
+    {
+      "id": "API-BEH-004",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every response the contract documents is returned to at least one scenario.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the documented-responses gate after a full feature run"
+      }
+    },
+    {
+      "id": "API-BEH-005",
+      "group": "core",
+      "level": "SHOULD",
+      "requirement": "Every step definition is used by a sentence in the feature files.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the unused-steps gate"
+      }
+    },
+    {
+      "id": "API-REQ-001",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "A request that breaks the contract is refused with 400 before any business logic runs.",
+      "evidence": {
+        "kind": "http",
+        "proves": "a malformed body and an unknown field each get 400"
+      }
+    },
+    {
+      "id": "API-REQ-002",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every 4xx and 5xx response is application/problem+json (RFC 9457).",
+      "evidence": {
+        "kind": "http",
+        "proves": "each refusal in the suite carries a problem body"
+      }
+    },
+    {
+      "id": "API-REQ-003",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every response conforms to the contract.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the feature run validates each response, and a contract fuzz run with a fixed seed"
+      }
+    },
+    {
+      "id": "API-REQ-004",
+      "group": "core",
+      "level": "SHOULD",
+      "requirement": "An operation that is in the contract but not built yet answers 501 rather than 404.",
+      "evidence": {
+        "kind": "http",
+        "proves": "a request to a scaffolded operation"
+      }
+    },
+    {
+      "id": "API-SEC-001",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "An operation the contract secures refuses a request with no credentials or bad ones with 401.",
+      "evidence": {
+        "kind": "http",
+        "proves": "a request with no token and one with a bad token"
+      }
+    },
+    {
+      "id": "API-SEC-002",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Where objects belong to a caller, a caller can read or change only their own (no broken object-level authorisation).",
+      "evidence": {
+        "kind": "scenario",
+        "proves": "a second caller is refused another caller's object"
+      }
+    },
+    {
+      "id": "API-SEC-003",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Rate limits are declared in the contract (x-rate-limit) and enforced, answering 429 once a caller passes them.",
+      "evidence": {
+        "kind": "http",
+        "proves": "calls past the limit get 429"
+      }
+    },
+    {
+      "id": "API-SEC-004",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "An error response never carries a stack trace, an internal message or another caller's data.",
+      "evidence": {
+        "kind": "http",
+        "proves": "a forced error's body"
+      }
+    },
+    {
+      "id": "API-SEC-005",
+      "group": "core",
+      "level": "SHOULD",
+      "requirement": "Responses set X-Content-Type-Options nosniff, and CORS allows only the origins the API names.",
+      "evidence": {
+        "kind": "http",
+        "proves": "the headers of any response and a preflight from an unnamed origin"
+      }
+    },
+    {
+      "id": "API-OPS-001",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Availability and latency objectives are written as OpenSLO documents the platform can measure.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the SLO gate validates each objective"
+      }
+    },
+    {
+      "id": "API-OPS-002",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Each non-functional requirement (retention, freshness, sensitivity, rate, availability, latency, recovery, cost) is written once, in the home that acts on it.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "write-nfrs traces each requirement to what proves it"
+      }
+    },
+    {
+      "id": "API-OPS-003",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "Every request is logged as one structured line with a trace id, and an unexpected error is logged without leaking to the caller.",
+      "evidence": {
+        "kind": "scenario",
+        "proves": "a request's log line and a forced error"
+      }
+    },
+    {
+      "id": "API-OPS-004",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "The stack's owner (domain and team) is recorded before anything is deployed.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the owner or tags gate"
+      }
+    },
+    {
+      "id": "API-OPS-005",
+      "group": "core",
+      "level": "SHOULD",
+      "requirement": "A request file for every operation is generated from the contract and committed, and kept in step with it.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the generated .http check"
+      }
+    },
+    {
+      "id": "API-OPS-006",
+      "group": "core",
+      "level": "MUST",
+      "requirement": "The whole definition of done runs as one command, locally and in CI, with no cloud account.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "task ci"
+      }
+    },
+    {
+      "id": "API-EVT-001",
+      "group": "asyncapi",
+      "level": "MUST",
+      "requirement": "Messages received and events published are described by an AsyncAPI 3 document per live major, held to its own compatibility rules.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the AsyncAPI lint and compatibility gates"
+      }
+    },
+    {
+      "id": "API-EVT-002",
+      "group": "asyncapi",
+      "level": "MUST",
+      "requirement": "Every message and event is a CloudEvent, and every example in the AsyncAPI document validates against its schema.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the AsyncAPI examples gate"
+      }
+    },
+    {
+      "id": "API-EVT-003",
+      "group": "consume",
+      "level": "MUST",
+      "requirement": "Each received message is handled idempotently, and one that keeps failing lands on a dead-letter queue that can be redriven.",
+      "evidence": {
+        "kind": "scenario",
+        "proves": "a duplicate message and a poison message"
+      }
+    },
+    {
+      "id": "API-EVT-004",
+      "group": "publish",
+      "level": "MUST",
+      "requirement": "An event is recorded in the same transaction as the change that causes it (an outbox), never sent directly by the operation.",
+      "evidence": {
+        "kind": "scenario",
+        "proves": "a change and its event are both present or both absent"
+      }
+    },
+    {
+      "id": "API-EVT-005",
+      "group": "data",
+      "level": "MUST",
+      "requirement": "Events kept as data are described by an ODCS data contract, linted, version-checked and tested against the landed data.",
+      "evidence": {
+        "kind": "gate",
+        "proves": "the data contract lint, compatibility and test gates"
+      }
+    }
+  ]
+}

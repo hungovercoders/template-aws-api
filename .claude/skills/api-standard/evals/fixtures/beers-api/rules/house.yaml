@@ -1,0 +1,12 @@
+extends: ["spectral:oas"]
+rules:
+  house-operation-id-required:
+    given: "$.paths[*][get,put,post,delete,patch]"
+    then:
+      field: operationId
+      function: truthy
+  house-operation-summary-required:
+    given: "$.paths[*][get,put,post,delete,patch]"
+    then:
+      field: summary
+      function: truthy

@@ -1,0 +1,32 @@
+# MUST requirements every API answers, secured or not. Each request names
+# the requirement ids it proves.
+
+### A path no operation has is refused with a problem body
+# @name unknown-route
+# @description API-REQ-002, API-SEC-004
+# @assert status == 404
+# @assert header.content-type contains application/problem+json
+# @assert body.$.stack not exists
+GET {{baseUrl}}/{{major}}/conformance-no-such-path
+Accept: application/json
+
+### A body that is not JSON is refused before any business logic
+# @name malformed-body
+# @description API-REQ-001, API-REQ-002, API-SEC-004
+# @assert status == 400
+# @assert header.content-type contains application/problem+json
+# @assert body.$.stack not exists
+POST {{baseUrl}}{{writePath}}
+Content-Type: application/json
+
+{"this is not": json
+
+### A body with a field the contract does not name is refused
+# @name unknown-field
+# @description API-CON-005, API-REQ-001, API-REQ-002
+# @assert status == 400
+# @assert header.content-type contains application/problem+json
+POST {{baseUrl}}{{writePath}}
+Content-Type: application/json
+
+{{writeBodyWithUnknownField}}

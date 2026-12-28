@@ -1,0 +1,11 @@
+# The api-standard skill's conformance checker (`task standard:check`) is
+# stdlib Python. A project of its own with a lock (uv.lock), so the Python
+# that runs it is pinned like every other tool's.
+[project]
+name = "template-aws-api-standard-tools"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = []
+
+[tool.uv]
+package = false

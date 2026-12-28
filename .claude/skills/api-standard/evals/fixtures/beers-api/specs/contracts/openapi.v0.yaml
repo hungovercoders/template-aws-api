@@ -1,0 +1,69 @@
+openapi: 3.1.0
+info:
+  title: Beers API
+  version: 0.3.0
+paths:
+  /v0/beers:
+    post:
+      operationId: createBeer
+      summary: Add a beer
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewBeer"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beer"
+        "401":
+          description: No or bad token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+  /v0/beers/{beerId}:
+    get:
+      operationId: get_beer
+      summary: Fetch one beer
+      parameters:
+        - name: beerId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The beer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beer"
+        "404":
+          description: No such beer
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    NewBeer:
+      type: object
+      required: [name, abv]
+      properties:
+        name: { type: string }
+        abv: { type: number }
+        brewedBy: { type: string }
+    Beer:
+      allOf:
+        - $ref: "#/components/schemas/NewBeer"
+        - type: object
+          properties:
+            beer_id: { type: string }

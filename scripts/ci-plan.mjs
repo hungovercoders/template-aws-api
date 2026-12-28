@@ -19,7 +19,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 // changelog:check) are in `task check`, which CI runs every time.
 const WORDS = [/\.md$/, /^docs\//, /^site\//, /^LICENSE$/, /^\.stage$/, /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE\.md$|dependabot\.yml$)/];
 // Read by the gates that need no stack, and by nothing that runs on one.
-const STATIC_ONLY = [/^test\//, /^http\//, /^rules\//, /^\.spectral[^/]*\.yaml$/, /^vitest\.config\.ts$/];
+const STATIC_ONLY = [/^test\//, /^conformance\.json$/, /^http\//, /^rules\//, /^\.spectral[^/]*\.yaml$/, /^vitest\.config\.ts$/];
 // Read by the scenarios, and never by the Lambda or the fuzz run that calls it.
 const SCENARIOS_ONLY = [/^steps\//, /^specs\/features\//, /^cucumber\.mjs$/];
 
