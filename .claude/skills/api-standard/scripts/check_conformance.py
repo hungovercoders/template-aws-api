@@ -18,6 +18,12 @@ A task counts as run by ci when ci reaches it through `task:` calls,
 component in components.json whose files are present (those run through
 the template's component:gates task).
 
+Where `task ci` runs its parts from a script rather than from `task:`
+calls (to skip a part whose files have not changed, say), conformance.json
+names the tasks it runs under "ci", and those are where reachability
+starts. Each must be in the Taskfile, and the script that runs them is the
+repo's to keep in step.
+
 Exit codes: 0 conformant, 1 not conformant, 2 could not run. Stdlib only,
 so a template can run it straight from the installed skill.
 """
@@ -145,7 +151,20 @@ def check(repo: Path, catalogue: dict, conformance: dict) -> list[str]:
     else:
         tasks, includes = {}, set()
         errors.append("Taskfile.yml not found: no mapped task can be checked")
-    run_by_ci = reachable(tasks, "ci", component_gates(repo)) if "ci" in tasks else set()
+    roots = conformance.get("ci")
+    if roots is not None and (not isinstance(roots, list) or not roots or not all(isinstance(r, str) for r in roots)):
+        errors.append('"ci" must be a non-empty list of the task names task ci runs')
+        roots = None
+    for name in roots or []:
+        if tasks and name not in tasks:
+            errors.append(f'"ci" names {name!r}, which is not a task in Taskfile.yml')
+    if roots:
+        run_by_ci = set()
+        for name in roots:
+            run_by_ci |= reachable(tasks, name, set())
+        run_by_ci |= reachable(tasks, "ci", component_gates(repo))
+    else:
+        run_by_ci = reachable(tasks, "ci", component_gates(repo)) if "ci" in tasks else set()
     if tasks and "ci" not in tasks:
         errors.append("Taskfile.yml has no ci task, so nothing is run by the definition of done")
 

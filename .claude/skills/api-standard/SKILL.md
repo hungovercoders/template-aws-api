@@ -65,7 +65,9 @@ Use this for any API, including one on no template.
    Map each id to the task that fails when the requirement breaks, and
    name the task `ci` actually runs (the umbrella that starts the stack,
    not a helper it never calls). A waiver beside a task means the task
-   proves part of it; say which part is missing.
+   proves part of it; say which part is missing. When `task ci` runs its
+   parts from a script, the checker can't follow it: list the tasks the
+   script runs under `"ci"` (`["ci:static", "acceptance"]`).
 3. When `task ci` doesn't run it yet, add the check, running the copy of
    `scripts/check_conformance.py` the template pins (its skills manifest
    fetches this skill by commit):
