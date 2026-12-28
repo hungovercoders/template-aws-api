@@ -250,7 +250,9 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
       - run: task deploy:built NAME="$STACK_NAME" -- -auto-approve
       # What was just deployed answers, keeps the contract, and publishes what it says it does.
-      - run: task smoke ENV=aws
+      # Set in the environment: Task does not hand a variable given after the task name to the script.
+      - run: task smoke
         env:
+          ENV: aws
           # The caller smoke/smoke.http is sent as, when its operations are secured.
           SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}

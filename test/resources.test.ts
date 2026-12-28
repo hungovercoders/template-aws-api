@@ -1,5 +1,7 @@
 // How `task resources` shows a stack (local/resources.ts).
-import { expect, test } from "vitest";
+import { resolve } from "node:path";
+import { afterEach, expect, test, vi } from "vitest";
+import { deployedEnv } from "../local/outputs.ts";
 import { arnsOf, partsOf, render } from "../local/resources.ts";
 
 test("an ARN is its service and the resource as that service names it", () => {
@@ -23,4 +25,13 @@ test("a resource is listed once, and a setting without an ARN of its own is not 
     ],
   };
   expect(arnsOf(state)).toEqual(["arn:aws:sns:eu-west-2:1:alarms"]);
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+test("the deployed stack is read with the providers `task deploy` installed, unless the shell says where", () => {
+  vi.stubEnv("TF_DATA_DIR", undefined);
+  expect(deployedEnv().TF_DATA_DIR).toBe(resolve("infra/.terraform-aws"));
+  vi.stubEnv("TF_DATA_DIR", "/elsewhere");
+  expect(deployedEnv().TF_DATA_DIR).toBe("/elsewhere");
 });
