@@ -278,6 +278,7 @@ such as `task features` and `task ci`, start and stop an emulator of their own.
 | `task queue:send`, `task events:tail`, `task data:query` | Send a message, follow published events, query the events in S3 |
 | `task resources` | List every AWS resource the stack created, by service - local, or `ENV=aws` |
 | `task deploy` | Apply the stack to AWS (opt-in) |
+| `task spec:pin` | Build a release of a system's spec in place of one written here (opt-in; [CONTRIBUTING](CONTRIBUTING.md#when-the-spec-is-a-systems)) |
 
 ## Where things are
 

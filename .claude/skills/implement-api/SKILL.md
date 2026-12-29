@@ -78,7 +78,9 @@ the smallest change and tell the user what and why: the template may need it.
 ## Rules
 
 1. **`specs/` is read-only.** Never edit the contract or a feature file to make a
-   gate pass. Tell two cases apart:
+   gate pass. With a `contracts.lock` it is a release of a system's spec
+   (`task spec:pin:check`): what is wrong with it is fixed in the repository
+   the lock names, and `task spec:pin` then moves the pin. Tell two cases apart:
    - **The specs contradict each other, or a scenario cannot be satisfied** -
      stop and ask the user, quoting the scenario and the operation.
    - **The specs are silent** on a detail (whether a name is stored trimmed,
@@ -195,7 +197,8 @@ it tells you exactly what is missing.
 ## When the spec has changed
 
 The same workflow serves every change after the first build; behaviour never changes in the
-code alone. Start from what changed in `specs/`, then follow [changing.md](changing.md).
+code alone. Start from what changed in `specs/` - with a `contracts.lock`, from the
+pin that moved - then follow [changing.md](changing.md).
 
 
 ## Writing operations

@@ -54,6 +54,8 @@ tasks:
 
   install:
     desc: Install the npm dependencies
+    # Nothing reads specs/ before this: a pinned spec (contracts.lock) is fetched first.
+    deps: [spec:fetched]
     cmds:
       - npm ci
       # What an optional component installs for itself.
@@ -175,7 +177,7 @@ tasks:
     desc: Gate - each AsyncAPI major is compared with what was published of it, and its info.version is bumped to match; a breaking change is a new version of the event, or a new major file
     deps: [install]
     cmds:
-      - node --import tsx tools/asyncapi/asyncapi.ts compat
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts own asyncapi:compat -- node --import tsx tools/asyncapi/asyncapi.ts compat
 
   asyncapi:generate:
     desc: Generate the resolved AsyncAPI contract, the message types and the table of operations into src/generated/ (task generate runs it)
@@ -280,7 +282,7 @@ tasks:
     env:
       ODCS_VERSION: '{{.ODCS_VERSION}}'
     cmds:
-      - node --import tsx scripts/data.ts generate
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts own --refuse data:generate -- node --import tsx scripts/data.ts generate
 
   data:layout:
     desc: Generate src/generated/data.json - each live data contract major's schema objects, which the compactor types its Parquet by (task generate runs it)
@@ -318,7 +320,7 @@ tasks:
     desc: Gate - each data contract major is compared with what was published of it (the Data Contract CLI), and its version is bumped to match; a breaking change is a new major file, whose data lands beside the old
     deps: [install]
     cmds:
-      - node --import tsx scripts/data.ts compat
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts own data:compat -- node --import tsx scripts/data.ts compat
 
   data:test:
     desc: Gate - the events that landed in S3 keep the data contract, schema and quality rules (the Data Contract CLI), tested where they are - nothing is copied. In acceptance it tests what the scenarios published, every one of which must have landed; ENV=aws tests the deployed stack's last DATA_DAYS days (2). Gzipped data (data_compression = GZIP) can only be tested from a copy - made for the local stack, and for ENV=aws only with DATA_COPY=yes - which is private and removed when the test ends
@@ -431,6 +433,35 @@ tasks:
       # What an optional component scaffolds from a contract of its own.
       - node --import tsx scripts/components.ts run scaffold
 
+  # --- The spec of a system (opt-in; see "When the spec is a system's" in CONTRIBUTING.md) ---
+  # An API that is one service of a system builds a release of that system's
+  # spec repository, named in contracts.lock. With no contracts.lock these do
+  # nothing, and specs/ is this repository's own.
+
+  spec:pin:
+    desc: Build a release of a system's spec in place of one written here - pin specs/ to a service's release in its spec repository (task spec:pin -- <service>[@<version>] --repo <owner>/<repo>); with a pin, move it to the newest release (task spec:pin) or to one (-- @<version>)
+    cmds:
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts pin {{.CLI_ARGS}}
+
+  spec:fetch:
+    desc: Put specs/ back as the release contracts.lock pins - read-only, never committed (nothing to do with no contracts.lock)
+    cmds:
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts fetch
+
+  spec:fetched:
+    internal: true
+    cmds:
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts fetch
+    status:
+      # Up to date with no pin, and once the pinned commit is fetched: specs/ edited after that is left for spec:pin:check to refuse.
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts status
+
+  spec:pin:check:
+    desc: Gate - with a contracts.lock, specs/ is the release it pins, unedited and not committed, and the release's tag still names the pinned commit
+    deps: [spec:fetched]
+    cmds:
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts check
+
   spec:check:
     desc: Gate - the contract is valid and every operation is covered by a tagged scenario
     deps: [install]
@@ -505,7 +536,7 @@ tasks:
     desc: Gate - changes to the contract since the last published one are listed, and info.version is bumped to match (breaking needs a major)
     deps: [install]
     cmds:
-      - node --import tsx scripts/spec-compat.ts
+      - node --experimental-strip-types --no-warnings scripts/spec-pin.ts own spec:compat -- node --import tsx scripts/spec-compat.ts
 
   typecheck:
     desc: Gate - the code agrees with the types generated from the contract
@@ -711,6 +742,7 @@ tasks:
       - task: docs:check
       - task: skills:check
       - task: standard:check
+      - task: spec:pin:check
       - task: spec:check
       - task: spec:lint
       - task: spec:compat
@@ -787,6 +819,8 @@ tasks:
 
   aws:terraform:
     internal: true
+    # infra/ reads specs/: a pinned spec is fetched before anything is planned. Git alone - nothing is installed.
+    deps: [spec:fetched]
     cmds:
       - |
         set -e

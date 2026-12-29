@@ -11,6 +11,10 @@ and a gate, a test or an alarm that holds the API to it. Your job is to get
 the owner's answer into that home - never a second copy in prose, a README
 or a ticket, where it would drift from what is deployed.
 
+With a `contracts.lock`, `specs/` is a system's release and is not written
+here: a requirement whose home is in it is changed in the repository the lock
+names (`write-spec`, When the spec is a system's).
+
 The owner decides every value. Ask, propose a default with its reason, and
 write only what they confirm. A requirement they cannot answer yet stays at
 the template's default, and you say so in the summary.

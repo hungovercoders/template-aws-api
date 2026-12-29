@@ -9,10 +9,11 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { gates as componentGates } from "./components-lib.ts";
+import { readLock } from "./spec-pin.ts";
 
 const STAGES = {
   template: ["skeleton:check", "pins:check", "telemetry:check", "docs:check", "skills:check", "changelog:check", "example:check"],
-  spec: ["spec:check", "spec:lint", "spec:compat", "slo:check", "http:check", "readme:check"],
+  spec: ["spec:pin:check", "spec:check", "spec:lint", "spec:compat", "slo:check", "http:check", "readme:check"],
   implemented: ["test:unit", "typecheck", "steps:check"],
 } as const;
 type Stage = keyof typeof STAGES;
@@ -27,11 +28,15 @@ if (!isStage(wanted)) {
 }
 
 // A component still in this repository adds its own fast gates to a stage.
-const gates = order.slice(0, order.indexOf(wanted) + 1).flatMap((stage) => [...STAGES[stage], ...componentGates(stage)]);
-for (const gate of gates) {
+const staged = order.slice(0, order.indexOf(wanted) + 1).flatMap((stage) => [...STAGES[stage], ...componentGates(stage)].map((gate) => ({ gate, stage })));
+const gates = staged.map(({ gate }) => gate);
+for (const { gate, stage } of staged) {
   const run = spawnSync("task", [gate], { stdio: "inherit" });
   if (run.status !== 0) {
     console.error(`check: ${gate} failed${process.argv[2] ? ` - the stage stays "${recorded}"` : ""}`);
+    // A pinned spec is not this repository's to fix: say where it is, once, under whatever the gate said.
+    const pinned = stage === "spec" && gate !== "spec:pin:check" ? readLock() : undefined;
+    if (pinned) console.error(`check: specs/ is ${pinned.service}/v${pinned.version} of ${pinned.repo} (contracts.lock) - what this gate refuses of it is changed there, then the pin moved (task spec:pin)`);
     process.exit(run.status ?? 1);
   }
 }

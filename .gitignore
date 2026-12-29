@@ -4,6 +4,8 @@ src/generated/
 http/http-client.private.env.json
 .tools/
 .local/
+# A pinned spec as it was fetched (contracts.lock; task spec:fetch). specs/ joins it here once pinned.
+.contracts/
 .hypothesis/
 .schemathesis/
 .task/

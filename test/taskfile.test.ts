@@ -78,6 +78,8 @@ describe("task destroy", () => {
     // The `repo` tag is read before Terraform is asked to do anything.
     mkdirSync(join(dir, "scripts"));
     copyFileSync("scripts/tags.ts", join(dir, "scripts", "tags.ts"));
+    // And a pinned spec is fetched first: with no contracts.lock, as here, there is none.
+    copyFileSync("scripts/spec-pin.ts", join(dir, "scripts", "spec-pin.ts"));
     writeFileSync(
       join(dir, "bin", "terraform"),
       `#!/bin/sh\necho "$*" >> "${join(dir, "asked")}"\ncase "$*" in *"state show"*) echo '    deletion_protection_enabled        = ${protection}' ;; esac\n`,

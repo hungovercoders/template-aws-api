@@ -47,16 +47,16 @@ BDD and contract driven AWS Lambda API. `specs/` (`contracts/`, `features/`,
   removed one by hand, and never remove or restore one unasked: with the
   user's agreement, `task component:remove -- <name>` or
   `task component:add -- <name>`, which brings it back from the template.
-- `specs/` is read-only unless the user asks for a spec change. The tags and budget
-  in `infra/{tags,budget}.auto.tfvars.json` are the owner's to say: ask, never guess.
+- `specs/` is read-only unless the user asks for a spec change; with a `contracts.lock` it
+  is a system's release (`task spec:pin`), changed only in the repository the lock names.
+  Tags and budget (`infra/{tags,budget}.auto.tfvars.json`) are the owner's: ask, never guess.
 - A contract is a file per live major (`specs/contracts/openapi.v<N>.yaml`, paths `/v<N>`,
   names `_v<N>`); `task spec:compat` holds each to its version. A breaking
   change is a new major beside the old, and the user's decision.
 - Never weaken a gate (Taskfile, cucumber config, the spec and backlog
   checks, the contract lint rules, CI) to get green, nor add a waiver to
   `conformance.json` (the API standard, `api-standard` skill) unasked.
-- Contract standards are lower snake_case (`rules/house.yaml`); rules for one
-  API go in `.spectral.yaml`.
+- Contract standards are lower snake_case (`rules/house.yaml`); one API's rules go in `.spectral.yaml`.
 - `src/generated/` is generated; never edit or commit it. What is generated
   and committed (`http/contract.http`, the README's API section, whatever a
   gate calls out of date) is made again with the task that gate names. With
