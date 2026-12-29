@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { deployedEnv } from "./outputs.ts";
 
 type State = { resources?: { mode?: string; instances?: { attributes?: Record<string, unknown> }[] }[] };
 
@@ -41,7 +42,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const aws = (process.env.ENV ?? "local") === "aws";
   let state: State;
   if (aws) {
-    const pull = spawnSync("terraform", ["-chdir=infra", "state", "pull"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+    const pull = spawnSync("terraform", ["-chdir=infra", "state", "pull"], { encoding: "utf8", env: deployedEnv(), maxBuffer: 256 * 1024 * 1024 });
     if (pull.status !== 0) fail(`could not read the deployed stack's state\n${pull.stderr.trim()}`);
     if (!pull.stdout.trim()) fail("this checkout has no deployed stack's state: deploy it, or `terraform -chdir=infra init` with the backend it was deployed with");
     state = JSON.parse(pull.stdout) as State;
