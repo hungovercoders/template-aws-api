@@ -47,6 +47,20 @@ Do not start from the code. A change made there first has no scenario that
 proves it and no contract that documents it, and the next person - or agent -
 has nothing to check it against.
 
+### When the spec is a system's
+
+An API that is one service of a system builds a release of that system's spec
+repository (a [sysspec](https://sysspec.dev) suite) instead of a spec written
+here. `task spec:pin -- <service> --repo <owner>/<repo>` writes
+`contracts.lock` - the release's tag and its commit - and `specs/` is from
+then on that release: fetched (`task spec:fetch`, which every task does
+first), read-only and not committed. `task spec:pin:check` refuses it edited,
+and a tag that was moved. Step 1 above then happens in the spec repository,
+which holds the versions (`spec:compat` and its like are skipped here) and
+releases the change; `task spec:pin` moves the pin, and step 2 is as before.
+The spec gates still run: a release this template cannot build is refused,
+and is fixed where it is written. Git must be able to read the spec repository.
+
 ## What you do not change
 
 The skeleton - the router, the local stack, the gates, CI and the Terraform -

@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-29
+
+### Fixes
+
+- tasks and the smoke test reach the deployed stack ([#170](../../pull/170))
+
 ## 2026-12-28
 
 ### Features

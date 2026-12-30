@@ -63,6 +63,7 @@ const SKELETON = [
   "test/ci-local.test.ts",
   "test/ci-plan.test.ts",
   "test/pins.test.ts",
+  "test/spec-pin.test.ts",
   "test/telemetry.test.ts",
   "test/taskfile.test.ts",
   "docs/data.md",

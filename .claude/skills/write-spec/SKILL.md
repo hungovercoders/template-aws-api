@@ -21,6 +21,27 @@ Its outputs, and nothing else:
 
 Stop when the spec is done. Implementing it is the `implement-api` skill.
 
+## When the spec is a system's
+
+If the repository has a `contracts.lock`, or the user says the API is one
+service of a system with a spec repository of its own (a sysspec suite), the
+spec is **not written here**. It is written and released there, and `specs/`
+is the release the lock pins: fetched, read-only, not committed. Never edit
+it, make it writable or commit it. Then:
+
+- **To start**, ask the user for the spec repository and the service - never
+  guess either - and run `task spec:pin -- <service> --repo <owner>/<repo>`.
+- **Run the gates of step 5.** One that fails says this template cannot build
+  the release as it is. Tell the user what it refuses: it is fixed in the spec
+  repository, never by relaxing a rule here unasked. The `compat` gates are
+  skipped: versions are held where the spec is written.
+- **Then [the repository becomes the API](#the-repository-becomes-the-api)**,
+  `task stage -- spec`, and commit `contracts.lock`, `.gitignore`, `.stage`.
+- **A change to what the API does** is made in the spec repository with its
+  owner and released; `task spec:pin` moves the pin, and `/implement-api`
+  catches the code up. Say so, and stop: the rest of this skill is for a spec
+  written here.
+
 ## Whose decision is what
 
 **The user owns the requirements. You do not invent them.** A rule, a field,
