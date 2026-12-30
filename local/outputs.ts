@@ -4,6 +4,10 @@
 // the AWS SDK at the emulator, and never lets a request meant for it go to AWS.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+/** The environment to ask Terraform about the deployed stack in: `task deploy` keeps its providers in a directory of its own (Taskfile.yml, aws:terraform). */
+export const deployedEnv = () => ({ ...process.env, TF_DATA_DIR: process.env.TF_DATA_DIR ?? resolve("infra/.terraform-aws") });
 
 export function stackOutputs(task: string): Record<string, string | undefined> {
   const fail = (message: string): never => {
@@ -11,7 +15,7 @@ export function stackOutputs(task: string): Record<string, string | undefined> {
     process.exit(1);
   };
   if ((process.env.ENV ?? "local") === "aws") {
-    const run = spawnSync("terraform", ["-chdir=infra", "output", "-json"], { encoding: "utf8" });
+    const run = spawnSync("terraform", ["-chdir=infra", "output", "-json"], { encoding: "utf8", env: deployedEnv() });
     if (run.status !== 0) fail(`could not read the deployed stack's outputs\n${run.stderr.trim()}`);
     return Object.fromEntries(Object.entries(JSON.parse(run.stdout) as Record<string, { value: unknown }>).map(([name, output]) => [name, String(output.value)]));
   }

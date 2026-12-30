@@ -122,3 +122,10 @@ describe("task generate", () => {
     expect(sources.filter((glob) => !files.some((path) => matches(glob, path.split("\\").join("/"))))).toEqual([]);
   });
 });
+
+describe("ENV, which says what stack a task talks to", () => {
+  it("is set in a workflow's environment, not after the task's name, where the script never sees it", () => {
+    const workflows = readdirSync(".github/workflows").map((name) => readFileSync(join(".github/workflows", name), "utf8"));
+    expect(workflows.flatMap((text) => text.match(/\btask [^\n]*\sENV=\S+/g) ?? [])).toEqual([]);
+  });
+});

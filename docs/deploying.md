@@ -96,8 +96,8 @@ everything: `task destroy NAME=my-api`, then
 Keep `infra/bootstrap/terraform.tfstate` somewhere safe - it is how the bucket
 and role are changed or removed later, and it is not committed.
 
-Once it has deployed, the job smoke-tests what it deployed (`task smoke
-ENV=aws`; `task smoke` does the same to the local stack), and fails if it
+Once it has deployed, the job smoke-tests what it deployed (`ENV=aws
+task smoke`; `task smoke` does the same to the local stack), and fails if it
 does not pass:
 
 - Every GET in `http/contract.http` is sent and its response held to the

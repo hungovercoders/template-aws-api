@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-28
+
+### Features
+
+- prove the template against the hungovercoders API standard ([#147](../../pull/147))
+
 ## 2026-12-27
 
 ### Performance
