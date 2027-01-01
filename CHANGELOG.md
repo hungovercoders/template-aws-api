@@ -3,6 +3,12 @@
 Every change merged into the template's default branch, newest first. Written by
 `task changelog:generate` from the history; `task changelog:check` keeps it current.
 
+## 2026-12-30
+
+### Features
+
+- an API that is one service of a system builds a pinned release of its spec ([#171](../../pull/171))
+
 ## 2026-12-29
 
 ### Fixes

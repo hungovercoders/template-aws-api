@@ -69,7 +69,10 @@ export function createHandler(routes: Routes): APIGatewayProxyHandlerV2 {
     // Every answer from an operation says which version of which contract produced it.
     const apiVersion = operationForRouteKey(event.routeKey)?.version;
     log.info("request", { status: result.statusCode, duration_ms: Date.now() - started, api_version: apiVersion });
-    return apiVersion === undefined ? result : { ...result, headers: { "api-version": apiVersion, ...result.headers } };
+    // No browser guesses a body's type from its bytes: every answer is what its content-type says.
+    const headers: Record<string, string | number | boolean> = { ...result.headers, "x-content-type-options": "nosniff" };
+    if (apiVersion !== undefined && !("api-version" in headers)) headers["api-version"] = apiVersion;
+    return { ...result, headers };
   };
 
   async function respond(event: APIGatewayProxyEventV2, log: Logger): Promise<Result> {

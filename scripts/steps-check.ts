@@ -1,8 +1,22 @@
-// Gate: every step definition is used by a sentence in the feature files.
+// Gate: every step definition is used by a sentence in the feature files,
+// and none reaches past the API's public interface (scripts/step-imports.ts).
 // When behaviour is changed or removed, its steps should go with it; left
 // behind, they describe an API that no longer exists.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { stepImportProblems } from "./step-imports.ts";
+
+const reaching = stepImportProblems();
+if (reaching.length > 0) {
+  console.error(
+    [
+      "steps:check failed - step definitions that reach past the API's public interface",
+      ...reaching.map((problem) => `  - ${problem}`),
+      "  A step calls the API over HTTP, through the world and the skeleton's steps; it never imports src/ or reads the store.",
+    ].join("\n"),
+  );
+  process.exit(1);
+}
 
 mkdirSync(".local", { recursive: true });
 const report = ".local/step-usage.json";

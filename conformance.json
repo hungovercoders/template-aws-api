@@ -33,7 +33,7 @@
       "task": "spec:lint"
     },
     "API-CON-007": {
-      "waiver": "gap, not yet proven: no rule requires an example on every documented response; the house rules check request examples only through write-spec's guidance"
+      "task": "spec:lint"
     },
     "API-BEH-001": {
       "task": "spec:check"
@@ -42,7 +42,7 @@
       "task": "acceptance"
     },
     "API-BEH-003": {
-      "waiver": "gap, not yet proven: no gate stops a step reading the store or importing src/; steps reach the API over HTTP and the admin endpoint by convention (implement-api)"
+      "task": "steps:check"
     },
     "API-BEH-004": {
       "task": "acceptance"
@@ -61,7 +61,7 @@
       "task": "acceptance"
     },
     "API-REQ-004": {
-      "waiver": "gap, not yet proven: the router answers 501 for an operation with no handler (src/lib/router.ts), but no gate exercises it"
+      "task": "test:unit"
     },
     "API-SEC-001": {
       "task": "acceptance"
@@ -77,10 +77,11 @@
       ]
     },
     "API-SEC-004": {
-      "waiver": "gap, not yet proven: no gate forces an error and reads its body; the black-box suite's unknown-route and malformed-body requests will, once it runs in task ci"
+      "task": "test:unit"
     },
     "API-SEC-005": {
-      "waiver": "gap, not yet proven: the router sets no X-Content-Type-Options header and no gate checks CORS"
+      "task": "test:unit",
+      "waiver": "platform: API Gateway answers 401 and 429 itself, before the function runs, and an HTTP API cannot add headers to its own answers, so those two carry no nosniff; every answer the function gives does, and CORS is API Gateway's, for cors_allowed_origins only (test:unit holds both)"
     },
     "API-OPS-001": {
       "task": "slo:check"
