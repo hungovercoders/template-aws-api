@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Beer Catalogue API
-  version: 0.2.0
+  version: 0.2.1
   description: >
     A brewery's beer catalogue. Signed-in staff add the beers they brew, keep
     the details current and retire beers. Anyone can browse the catalogue, and
@@ -109,6 +109,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Beer"
+              example:
+                id: 3f6c1c2e-6a53-4d5e-9d0b-0a0f6d2a9d11
+                name: Morning After
+                style: ipa
+                abv: 5.6
+                rating_count: 0
+                average_rating: null
+                created_at: "2026-11-14T09:00:00.000Z"
+                updated_at: "2026-11-14T09:00:00.000Z"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "400":
@@ -132,6 +141,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Beer"
+              example:
+                id: 3f6c1c2e-6a53-4d5e-9d0b-0a0f6d2a9d11
+                name: Morning After
+                style: ipa
+                abv: 5.6
+                rating_count: 2
+                average_rating: 4.5
+                created_at: "2026-11-14T09:00:00.000Z"
+                updated_at: "2026-11-14T09:30:00.000Z"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -159,6 +177,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Beer"
+              example:
+                id: 3f6c1c2e-6a53-4d5e-9d0b-0a0f6d2a9d11
+                name: Morning After
+                style: ipa
+                abv: 5.8
+                rating_count: 0
+                average_rating: null
+                created_at: "2026-11-14T09:00:00.000Z"
+                updated_at: "2026-11-15T10:00:00.000Z"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "400":
@@ -209,6 +236,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Beer"
+              example:
+                id: 3f6c1c2e-6a53-4d5e-9d0b-0a0f6d2a9d11
+                name: Morning After
+                style: ipa
+                abv: 5.6
+                rating_count: 3
+                average_rating: 4.3
+                created_at: "2026-11-14T09:00:00.000Z"
+                updated_at: "2026-11-16T18:00:00.000Z"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":

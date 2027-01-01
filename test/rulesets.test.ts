@@ -92,7 +92,7 @@ test("the house rules refuse a parameter that is not in the path or the query", 
   const lint = (name: string, ...parameters: object[]) => {
     const dir = mkdtempSync(join(tmpdir(), `rulesets-${name}-`));
     mkdirSync(join(dir, "specs", "contracts"), { recursive: true });
-    const responses = { "200": { description: "The things." }, "400": { description: "The request does not satisfy the contract.", content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } } } };
+    const responses = { "200": { description: "The things." }, "400": { description: "The request does not satisfy the contract.", content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" }, example: { type: "about:blank", title: "Bad Request", status: 400 } } } } };
     const get = { operationId: "list_things_v0", summary: "List the things", tags: ["things"], parameters, responses };
     const contract = {
       openapi: "3.1.0",

@@ -137,3 +137,16 @@ rules:
           properties:
             additionalProperties:
               const: false
+
+  house-responses-have-examples:
+    description: Every documented response body has an example, so the mock and the conformance suite can answer and check with it.
+    message: "Response content must carry an example (or examples)."
+    severity: error
+    given: "$.paths[*][get,put,post,delete,patch,head,options].responses[*].content[*]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          anyOf:
+            - required: [example]
+            - required: [examples]
